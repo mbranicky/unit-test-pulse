@@ -6,7 +6,7 @@
 - Update the bundled WebSocket dependency to ws 8.23.1, fixing GHSA-37g9-w4hg-h9qr. Apply compatible WebSocket backports and cross-spawn 7.1.2 in development tooling without changing framework/SDK pins.
 - Prevent isolated helpers from replacing the daily launcher: support an absolute `UNIT_TEST_PULSE_HELPER_DIR` override with separate runtime copies, unchanged defaults and ownership protection.
 - Document Paseo 0.19's per-device permission: choose Allow on this device in Settings → Plugins → Unit Test Pulse if app code is blocked. Host status running alone does not grant this permission.
-- Verify separate 0.19.0 app/daemon, real runner integrations, live/watch results, logs/source, file pagination, search focus, settings and reload, while preserving the running daily installation.
+- Verify separate 0.19.0 app/daemon, real runner integrations, live/watch results, logs/source, file pagination, search focus, settings and reload, while preserving daily installation files and settings.
 
 ## 1.1.2
 
