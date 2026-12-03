@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.3
+
+- Verify Paseo 0.19.0 compatibility while preserving `>=0.16.0`, the exact 0.16.0 development SDK and all previous SDK CI guards.
+- Update the bundled WebSocket dependency to ws 8.23.1, fixing GHSA-37g9-w4hg-h9qr. Apply compatible WebSocket backports and cross-spawn 7.1.2 in development tooling without changing framework/SDK pins.
+- Prevent isolated helpers from replacing the daily launcher: support an absolute `UNIT_TEST_PULSE_HELPER_DIR` override with separate runtime copies, unchanged defaults and ownership protection.
+- Document Paseo 0.19's per-device permission: choose Allow on this device in Settings → Plugins → Unit Test Pulse if app code is blocked. Host status running alone does not grant this permission.
+- Verify separate 0.19.0 app/daemon, real runner integrations, live/watch results, logs/source, file pagination, search focus, settings and reload, while preserving the running daily installation.
+
 ## 1.1.2
 
 - Verify Paseo 0.18.1 compatibility while preserving `>=0.16.0` and the exact 0.16.0 development SDK. No runtime API, dependency, runner or design changes are required.
