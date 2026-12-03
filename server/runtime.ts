@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { readFile, mkdir, writeFile, rename, cp } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, isAbsolute, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
@@ -56,7 +56,16 @@ export async function findPluginDirectory(): Promise<string> {
     throw new Error("Could not locate the installed Unit Test Pulse helper.");
   return source;
 }
+export function helperDirectory(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.UNIT_TEST_PULSE_HELPER_DIR?.trim();
+  if (!configured) return join(homedir(), ".local", "share", "unit-test-pulse");
+  if (!isAbsolute(configured))
+    throw new Error("UNIT_TEST_PULSE_HELPER_DIR must be an absolute path.");
+  return resolve(configured);
+}
+
 export async function installHelper(): Promise<string> {
+  const folder = helperDirectory();
   const source = await findPluginDirectory();
   const contents = await Promise.all(
     files.map((file) => readFile(join(source!, "server", file), "utf8")),
@@ -70,7 +79,6 @@ export async function installHelper(): Promise<string> {
     .update(contents.join("\0"))
     .digest("hex")
     .slice(0, 16);
-  const folder = join(homedir(), ".local", "share", "unit-test-pulse");
   const version = join(folder, "runtime", hash);
   await mkdir(version, { recursive: true, mode: 0o700 });
   for (const [index, file] of files.entries())
