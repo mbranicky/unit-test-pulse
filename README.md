@@ -22,7 +22,7 @@ These are real Paseo 0.12.0 desktop captures on macOS, using an isolated storefr
 
 ## Get started
 
-Use Paseo app and daemon `>=0.16.0`, with Node.js `^22.18.0` or `^24.0.0` on the daemon host. The tested project supplies its runner; Bun projects need an existing supported Bun executable.
+Use Paseo app and daemon `>=0.18.0 <0.20.0`, with Node.js `^22.18.0` or `^24.0.0` on the daemon host. The tested project supplies its runner; Bun projects need an existing supported Bun executable.
 
 Install version 1.1.3 from npm:
 
@@ -151,7 +151,7 @@ Retry counts and final errors are preserved when provided. Intermediate attempt 
 
 | Component            | Integration target       | Verified locally                                                |
 | -------------------- | ------------------------ | --------------------------------------------------------------- |
-| Paseo app and daemon | `>=0.16.0`       | Separate 0.16.0/0.17.1/0.18.1/0.19.0 apps and daemons on macOS; exact target SDKs |
+| Paseo app and daemon | `>=0.18.0 <0.20.0` | 0.18.x and 0.19.x; exact minimum/latest-patch SDK checks |
 | Helper Node.js       | `^22.18.0` or `^24.0.0`  | 22.18.0 and 24.16.0                                             |
 | Vitest               | 4.x and 5.x              | 4.1.11 and 5.0.4                                                |
 | Jest                 | 30.x                     | 30.5.2                                                          |
@@ -162,7 +162,7 @@ Retry counts and final errors are preserved when provided. Intermediate attempt 
 
 Vitest 4.1.11 and 5.0.4 contain a task-update timer edge case that can leave completed tests queued until another event or file completion. For the recognized affected implementation, the helper adds a worker preload that repairs only that timer in memory. Project files and installed dependencies are not edited; existing worker preloads are preserved. Unknown or already-fixed implementations are left unchanged. Vitest's VM module cache is bridged into the same scoped repair. Regression checks cover exact timer boundaries in fork, thread, and VM pools.
 
-Version 1.1.3 requires Paseo 0.16.0 or newer and retains the exact 0.16.0 development SDK. The plugin is verified with the exact 0.19.0 SDK and a separate signed Paseo 0.19.0 desktop app/profile and daemon on macOS. Checks cover panel rendering, file pagination, test details/source, search focus, settings, live results, native watch cycles and reload during execution. Previous 0.16.0, 0.17.1 and 0.18.1 verification remains applicable; exact target and minimum SDK checks run in CI alongside legacy compile guards. The manifest admits later Paseo releases; runtime verification covers versions through 0.19.0 listed in the compatibility table. For Paseo 0.11.2 through 0.15.x, use Unit Test Pulse 1.0.4. Test files start collapsed unless they contain failures or file errors. New failures expand the file, recovery collapses it, and manual toggles persist between failure transitions.
+The current checkout supports only Paseo **0.18.x and 0.19.x**, for both app and daemon. Support follows the latest two stable release lines: while Paseo is 0.x these are minor lines; from 1.0 onward they are major lines. Each compatibility update advances the lower and upper bounds together. Older releases are unsupported, and 0.20+ requires a compatibility update before installation. The development SDK is pinned to 0.18.0, with exact SDK checks for 0.18.0, 0.18.2 and 0.19.0. Historical macOS app/daemon verification covers 0.18.1 and 0.19.0, including panel rendering, pagination, test source, search focus, settings, live/watch results and reload. Published 1.1.3 retains its original broader range; this narrower policy takes effect in the next release. Test files start collapsed unless they contain failures or file errors. New failures expand the file, recovery collapses it, and manual toggles persist between failure transitions.
 
 The screenshot set verifies the live desktop panel, recent runs, source and diagnostic dialogs, logs, agent setup, settings, and Ghostty/Light themes on 0.12.0.
 

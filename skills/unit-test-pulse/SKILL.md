@@ -45,6 +45,6 @@ Per-test console attribution is available only when the runner supplies a test i
 
 A failed, interrupted, empty, or error run is not successful verification. Check final process exit and capture/collection notices as well as test counts. No-test or skip/todo-only runs must be reported explicitly. Preserve the helper's actual exit code.
 
-Paseo app and daemon compatibility: `>=0.16.0`; exact 0.16.0/0.17.1/0.18.1/0.19.0 SDKs and separate app/daemon checks are verified. Use Unit Test Pulse 1.0.4 for Paseo 0.11.2 through 0.15.x.
+Paseo app and daemon compatibility in this checkout: `>=0.18.0 <0.20.0` (0.18.x/0.19.x only). Older release lines are unsupported. Compatibility updates maintain the latest two stable minor lines while Paseo is 0.x, then the latest two major lines from 1.0. Published 1.1.3 retains its original range until the next release.
 
 In Paseo 0.19, if app code is Blocked on this device, allow Unit Test Pulse in Settings → Plugins → Unit Test Pulse before opening its panel. Host status `running` does not imply this device permission has been granted.
