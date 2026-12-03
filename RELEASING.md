@@ -5,7 +5,7 @@ Prepare and verify the final source, documentation and exact package before crea
 ## Finalize the candidate
 
 1. Update the version in `package.json` and both root version fields in `npm-shrinkwrap.json`, plus README, OVERVIEW, release notes, example/skill instructions and any version-specific installation references. Use minor versions for new features and patch versions for bug fixes. Keep npm name `paseo-unit-test-pulse` and plugin ID/helper/skill `unit-test-pulse`.
-2. Preserve the supported Node/Paseo ranges unless the maintainer authorizes a new baseline. Version 1.1.3 targets Paseo >=0.16.0; 1.0.4 remains the release for older supported Paseo versions. Keep compatibility checks scoped to the release being verified. Distinguish macOS desktop checks from Ubuntu helper CI, and document other unverified platforms and runner modes accurately.
+2. Preserve the supported Node range. Support only the latest two stable Paseo release lines: minor lines while Paseo is 0.x, major lines from 1.0 onward. The current window is `>=0.18.0 <0.20.0` (0.18.x/0.19.x). On compatibility updates, advance both manifest bounds, the minimum development SDK, exact SDK checks and current documentation together. Remove guards and support claims for retired lines; preserve historical release notes and evidence. Keep compatibility checks scoped to the release being verified. Distinguish macOS desktop checks from Ubuntu helper CI, and document other unverified platforms and runner modes accurately.
 3. Install and check the source checkout:
 
    ```sh

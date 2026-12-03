@@ -8,3 +8,5 @@
 - Change the plugin version only when the user explicitly requests a version change.
 - Use minor version increments for features; reserve patch version increments for bug fixes.
 - Run `npm run check` and real runner integration tests before delivery.
+
+- Support only the latest two stable Paseo release lines: minor lines while Paseo is 0.x, major lines from 1.0 onward. On compatibility updates, advance both manifest bounds, the minimum SDK, CI targets and current documentation together; preserve historical release records.
