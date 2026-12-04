@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { root, exec, npmCommand } from "./package.mjs";
 const version = process.argv[2] ?? "0.18.0";
-if (!["0.18.0", "0.18.2", "0.19.0"].includes(version)) {
+if (!["0.18.0", "0.18.2", "0.19.0", "0.19.1"].includes(version)) {
   throw Error(`Unsupported SDK verification target: ${version}`);
 }
 await mkdir(join(root, "work"), { recursive: true });
