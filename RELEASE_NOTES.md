@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.4
+
+- Limit supported Paseo app and daemon versions to 0.18.x and 0.19.x (`>=0.18.0 <0.20.0`). Older release lines are no longer supported; future lines require a compatibility update.
+- Align the development SDK with the 0.18.0 minimum, retire older SDK checks and verify exact 0.18.0/0.18.2/0.19.0/0.19.1 SDKs in CI.
+- Document the rolling two-release support policy and update installation, skill and release instructions. Runtime code, runner behavior, production dependencies and interface design are unchanged.
+
 ## 1.1.3
 
 - Verify Paseo 0.19.0 compatibility while preserving `>=0.16.0`, the exact 0.16.0 development SDK and all previous SDK CI guards.
