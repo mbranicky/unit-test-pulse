@@ -6,6 +6,7 @@ import {
   writeFile,
   readFile,
   readdir,
+  rename,
   symlink,
   rm,
 } from "node:fs/promises";
@@ -337,10 +338,14 @@ for (const version of ["mocha11", "mocha"]) {
         const all = await runs(f);
         return all.find((r) => r.endedAt && r.watching && r.passed === 1);
       });
+      // Native watch can reload between an in-place truncate and write.
+      // Stage outside the watched extension, then expose the complete fixture.
+      const replacement = `${f.file}.next`;
       await writeFile(
-        f.file,
+        replacement,
         "it('second cycle',()=>{});it.skip('pending',()=>{});",
       );
+      await rename(replacement, f.file);
       const second = await until(f, command, async () => {
         const all = await runs(f);
         return all.find(
