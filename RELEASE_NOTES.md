@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1.5
+
+- Support Paseo app and daemon 0.19.x and 0.20.x (`>=0.19.0 <0.21.0`). Paseo 0.18 is no longer supported; use 1.1.4 for 0.18.x.
+- Align the development SDK with the 0.19.0 minimum and verify exact 0.19.0/0.19.3/0.20.0/0.20.2 SDKs in CI.
+- Type-check against the SDK's own zod copy. Paseo 0.20.1+ pins zod 4.4.3, and comparing schemas across two zod copies exhausted compiler memory. Runtime code, runner behavior, production dependencies and interface design are unchanged.
+- Verify a separate signed 0.20.2 app/profile and daemon on macOS: source and the exact archive pass panel rendering, file pagination, search focus, test details/source, settings, logs, history, live/watch results and reload during execution. The daily installation is preserved.
+
 ## 1.1.4
 
 - Limit supported Paseo app and daemon versions to 0.18.x and 0.19.x (`>=0.18.0 <0.20.0`). Older release lines are no longer supported; future lines require a compatibility update.
