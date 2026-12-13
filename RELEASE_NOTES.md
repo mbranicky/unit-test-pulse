@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.6
+
+- Restore compatibility with Paseo 0.21.2 and advance the two-release support window to 0.20.x/0.21.x (`>=0.20.0 <0.22.0`), retiring 0.19 support.
+- Pin the minimum development SDK to 0.20.0 and check exact 0.20.0/0.20.3/0.21.0/0.21.2 contracts in both Node CI jobs.
+- Verify separate 0.21.2 daemon and desktop behavior, production packages, source/logs, live/watch results, pagination, search focus and reload while preserving the daily installation.
+
 ## 1.1.5
 
 - Support Paseo app and daemon 0.19.x and 0.20.x (`>=0.19.0 <0.21.0`). Paseo 0.18 is no longer supported; use 1.1.4 for 0.18.x.
