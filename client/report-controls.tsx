@@ -1,3 +1,5 @@
+import { LogViewer } from "./log-viewer";
+import { RunDiagnostics } from "./run-diagnostics";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import {
@@ -8,7 +10,7 @@ import {
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { batchReport, saveBatchReport } from "../shared/rpc";
-import { Action, basename, type Colors } from "./ui";
+import { Action, ToolbarButton, basename, type Colors } from "./ui";
 import { DetailModal } from "./detail-modal";
 export function ReportControls({
   workspaceId,
@@ -16,17 +18,22 @@ export function ReportControls({
   batchId,
   runId,
   colors,
+  toolbar = false,
   onExecution,
   onSaved,
+  onOpen,
 }: {
   workspaceId: string;
   hostId: string;
   batchId?: string;
   runId?: string;
   colors: Colors;
+  toolbar?: boolean;
   onExecution(runId: string, testId?: string): void;
   onSaved(path: string): void;
+  onOpen?(): void;
 }) {
+  const [tab, setTab] = useState<"report" | "output" | "diagnostics">("report");
   const [preview, setPreview] = useState(false);
   const [open, setOpen] = useState(false),
     [includeLogs, setLogs] = useState(false),
@@ -49,7 +56,7 @@ export function ReportControls({
       includeLogs,
     ],
     queryFn: () => read(input),
-    enabled: open,
+    enabled: open && (!toolbar || tab === "report"),
   });
   const d = q.data;
   async function perform(
@@ -88,14 +95,33 @@ export function ReportControls({
   }
   return (
     <>
-      <Action
-        label={batchId ? "Batch report" : "Export run report"}
-        icon="FileText"
-        colors={colors}
-        onPress={() => setOpen(true)}
-      />
+      {toolbar ? (
+        <ToolbarButton
+          label="Run details"
+          icon="FileText"
+          colors={colors}
+          selected={open}
+          onPress={() => {
+            onOpen?.();
+            setOpen(true);
+          }}
+        />
+      ) : (
+        <Action
+          label={batchId ? "Batch report" : "Export run report"}
+          icon="FileText"
+          colors={colors}
+          onPress={() => setOpen(true)}
+        />
+      )}
       <DetailModal
-        title={batchId ? "Batch report" : "Run report export"}
+        title={
+          toolbar
+            ? "Run details"
+            : batchId
+              ? "Batch report"
+              : "Run report export"
+        }
         open={open}
         wide
         close={() => {
@@ -104,188 +130,237 @@ export function ReportControls({
         colors={colors}
       >
         <View style={{ gap: 10 }}>
-          {q.isError ? (
-            <Text style={{ color: colors.statusWarning }}>
-              Report unavailable. Check saved results and connection.
-            </Text>
-          ) : null}
-          {d ? (
-            <View testID="pulse-report-summary" style={{ gap: 10 }}>
-              <Text style={{ color: colors.foreground, fontWeight: "600" }}>
-                Report scope: {d.scope} · {d.status}
-              </Text>
-              <Text style={{ color: colors.foreground }}>
-                Verification: {d.summary.verification}
-              </Text>
-              <Text style={{ color: colors.foreground }}>
-                {d.summary.suites}
-              </Text>
-              <Text style={{ color: colors.foreground }}>
-                {d.summary.tests}
-              </Text>
-              <Text style={{ color: colors.foregroundMuted }}>
-                {d.summary.diagnostics}
-              </Text>
-              <Text style={{ color: colors.foregroundMuted }}>
-                {d.summary.timing}. Wall time includes waiting; summed native
-                durations are separate.
-              </Text>
-              <Text style={{ color: colors.foregroundMuted }}>
-                Snapshot: {new Date(d.generatedAt).toLocaleString()}. Covers the
-                complete selected scope, independent of file filters and pages.
-              </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+          {toolbar ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+              {(
+                [
+                  ["output", "Output"],
+                  ["diagnostics", "Diagnostics"],
+                  ["report", "Report & export"],
+                ] as const
+              ).map(([id, label]) => (
                 <Action
-                  label="Refresh report"
+                  key={id}
+                  label={label}
                   colors={colors}
-                  disabled={busy || q.isFetching}
-                  onPress={() => {
-                    setMessage("");
-                    void q.refetch();
-                  }}
-                />
-                <Action
-                  label={
-                    includeLogs ? "Omit captured logs" : "Include captured logs"
-                  }
-                  colors={colors}
+                  selected={tab === id}
                   disabled={busy}
-                  onPress={() => {
-                    setLogs(!includeLogs);
-                    setMessage("");
-                    setError("");
-                    setSaved(undefined);
-                  }}
+                  onPress={() => setTab(id)}
                 />
-              </View>
-              <Text style={{ color: colors.foregroundMuted }}>
-                Logs are optional and may contain sensitive data. Copy/save acts
-                only on your request and never shares externally.
-              </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-                {(
-                  [
-                    "copy-markdown",
-                    "copy-json",
-                    "save-markdown",
-                    "save-json",
-                  ] as const
-                ).map((kind) => (
-                  <Action
-                    key={kind}
-                    label={
-                      {
-                        "copy-markdown": "Copy Markdown",
-                        "copy-json": "Copy JSON",
-                        "save-markdown": "Save Markdown on host",
-                        "save-json": "Save JSON on host",
-                      }[kind]
-                    }
-                    colors={colors}
-                    disabled={busy || q.isFetching || q.isError}
-                    onPress={() => void perform(kind)}
-                  />
-                ))}
-              </View>
-              <Text style={{ color: colors.foregroundMuted }}>
-                Save destination on the selected daemon host, relative to this
-                workspace:
-              </Text>
-              <TextInput
-                accessibilityLabel="Report export folder"
-                value={folder}
-                editable={!busy}
-                onChangeText={setFolder}
-                style={{
-                  color: colors.foreground,
-                  borderColor: colors.border,
-                  borderWidth: 1,
-                  borderRadius: 6,
-                  padding: 8,
-                }}
-              />
-              <Text style={{ color: colors.foregroundMuted }}>
-                To download to this device, save first, then reveal the file and
-                use Paseo's Download action. Saving inside a Git worktree may
-                add untracked files.
-              </Text>
-              {busy ? (
-                <Text style={{ color: colors.foreground }}>
-                  Export in progress…
-                </Text>
-              ) : null}
-              {message ? (
-                <Text selectable style={{ color: colors.foreground }}>
-                  {message}
-                </Text>
-              ) : null}
-              {error ? (
-                <Text selectable style={{ color: colors.statusWarning }}>
-                  {error}
-                </Text>
-              ) : null}
-              {saved ? (
-                <Action
-                  label="Show export in Files (Download)"
+              ))}
+            </View>
+          ) : null}
+          {toolbar && tab !== "report" ? (
+            open && runId ? (
+              tab === "output" ? (
+                <LogViewer
+                  workspaceId={workspaceId}
+                  hostId={hostId}
+                  runId={runId}
                   colors={colors}
-                  onPress={() => {
-                    try {
-                      onSaved(saved);
-                      setOpen(false);
-                    } catch (e) {
-                      setError(
-                        `Report saved; could not open Files: ${String(e)}`,
-                      );
-                    }
-                  }}
                 />
+              ) : (
+                <RunDiagnostics
+                  workspaceId={workspaceId}
+                  hostId={hostId}
+                  runId={runId}
+                  colors={colors}
+                />
+              )
+            ) : null
+          ) : (
+            <>
+              {q.isError ? (
+                <Text style={{ color: colors.statusWarning }}>
+                  Report unavailable. Check saved results and connection.
+                </Text>
               ) : null}
-              {d.links.length ? (
-                <ScrollView
-                  style={{ maxHeight: 180 }}
-                  contentContainerStyle={{ gap: 4 }}
-                >
+              {d ? (
+                <View testID="pulse-report-summary" style={{ gap: 10 }}>
                   <Text style={{ color: colors.foreground, fontWeight: "600" }}>
-                    Source diagnostics (up to 100)
+                    Report scope: {d.scope} · {d.status}
                   </Text>
-                  {d.links.map((link, i) => (
+                  <Text style={{ color: colors.foreground }}>
+                    Verification: {d.summary.verification}
+                  </Text>
+                  <Text style={{ color: colors.foreground }}>
+                    {d.summary.suites}
+                  </Text>
+                  <Text style={{ color: colors.foreground }}>
+                    {d.summary.tests}
+                  </Text>
+                  <Text style={{ color: colors.foregroundMuted }}>
+                    {d.summary.diagnostics}
+                  </Text>
+                  <Text style={{ color: colors.foregroundMuted }}>
+                    {d.summary.timing}. Wall time includes waiting; summed
+                    native durations are separate.
+                  </Text>
+                  <Text style={{ color: colors.foregroundMuted }}>
+                    Snapshot: {new Date(d.generatedAt).toLocaleString()}. Covers
+                    the complete selected scope, independent of file filters and
+                    pages.
+                  </Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
                     <Action
-                      key={`${link.runId}:${link.testId}:${i}`}
-                      label={`Inspect ${link.kind}: ${basename(link.file)} · ${link.title} · ${link.runId.slice(0, 8)}`}
+                      label="Refresh report"
                       colors={colors}
+                      disabled={busy || q.isFetching}
                       onPress={() => {
-                        setOpen(false);
-                        onExecution(link.runId, link.testId ?? undefined);
+                        setMessage("");
+                        void q.refetch();
                       }}
                     />
-                  ))}
-                </ScrollView>
-              ) : null}
-              <Action
-                label={
-                  preview ? "Hide Markdown preview" : "Show Markdown preview"
-                }
-                colors={colors}
-                onPress={() => setPreview(!preview)}
-              />
-              {preview ? (
-                <Text
-                  selectable
-                  style={{
-                    color: colors.foreground,
-                    fontFamily: "monospace",
-                    fontSize: 12,
-                    lineHeight: 19,
-                  }}
-                >
-                  {d.markdown}
+                    <Action
+                      label={
+                        includeLogs
+                          ? "Omit captured logs"
+                          : "Include captured logs"
+                      }
+                      colors={colors}
+                      disabled={busy}
+                      onPress={() => {
+                        setLogs(!includeLogs);
+                        setMessage("");
+                        setError("");
+                        setSaved(undefined);
+                      }}
+                    />
+                  </View>
+                  <Text style={{ color: colors.foregroundMuted }}>
+                    Logs are optional and may contain sensitive data. Copy/save
+                    acts only on your request and never shares externally.
+                  </Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                    {(
+                      [
+                        "copy-markdown",
+                        "copy-json",
+                        "save-markdown",
+                        "save-json",
+                      ] as const
+                    ).map((kind) => (
+                      <Action
+                        key={kind}
+                        label={
+                          {
+                            "copy-markdown": "Copy Markdown",
+                            "copy-json": "Copy JSON",
+                            "save-markdown": "Save Markdown on host",
+                            "save-json": "Save JSON on host",
+                          }[kind]
+                        }
+                        colors={colors}
+                        disabled={busy || q.isFetching || q.isError}
+                        onPress={() => void perform(kind)}
+                      />
+                    ))}
+                  </View>
+                  <Text style={{ color: colors.foregroundMuted }}>
+                    Save destination on the selected daemon host, relative to
+                    this workspace:
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Report export folder"
+                    value={folder}
+                    editable={!busy}
+                    onChangeText={setFolder}
+                    style={{
+                      color: colors.foreground,
+                      borderColor: colors.border,
+                      borderWidth: 1,
+                      borderRadius: 6,
+                      padding: 8,
+                    }}
+                  />
+                  <Text style={{ color: colors.foregroundMuted }}>
+                    To download to this device, save first, then reveal the file
+                    and use Paseo's Download action. Saving inside a Git
+                    worktree may add untracked files.
+                  </Text>
+                  {busy ? (
+                    <Text style={{ color: colors.foreground }}>
+                      Export in progress…
+                    </Text>
+                  ) : null}
+                  {message ? (
+                    <Text selectable style={{ color: colors.foreground }}>
+                      {message}
+                    </Text>
+                  ) : null}
+                  {error ? (
+                    <Text selectable style={{ color: colors.statusWarning }}>
+                      {error}
+                    </Text>
+                  ) : null}
+                  {saved ? (
+                    <Action
+                      label="Show export in Files (Download)"
+                      colors={colors}
+                      onPress={() => {
+                        try {
+                          onSaved(saved);
+                          setOpen(false);
+                        } catch (e) {
+                          setError(
+                            `Report saved; could not open Files: ${String(e)}`,
+                          );
+                        }
+                      }}
+                    />
+                  ) : null}
+                  {d.links.length ? (
+                    <ScrollView
+                      style={{ maxHeight: 180 }}
+                      contentContainerStyle={{ gap: 4 }}
+                    >
+                      <Text
+                        style={{ color: colors.foreground, fontWeight: "600" }}
+                      >
+                        Source diagnostics (up to 100)
+                      </Text>
+                      {d.links.map((link, i) => (
+                        <Action
+                          key={`${link.runId}:${link.testId}:${i}`}
+                          label={`Inspect ${link.kind}: ${basename(link.file)} · ${link.title} · ${link.runId.slice(0, 8)}`}
+                          colors={colors}
+                          onPress={() => {
+                            setOpen(false);
+                            onExecution(link.runId, link.testId ?? undefined);
+                          }}
+                        />
+                      ))}
+                    </ScrollView>
+                  ) : null}
+                  <Action
+                    label={
+                      preview
+                        ? "Hide Markdown preview"
+                        : "Show Markdown preview"
+                    }
+                    colors={colors}
+                    onPress={() => setPreview(!preview)}
+                  />
+                  {preview ? (
+                    <Text
+                      selectable
+                      style={{
+                        color: colors.foreground,
+                        fontFamily: "monospace",
+                        fontSize: 12,
+                        lineHeight: 19,
+                      }}
+                    >
+                      {d.markdown}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : (
+                <Text style={{ color: colors.foregroundMuted }}>
+                  Reading report…
                 </Text>
-              ) : null}
-            </View>
-          ) : (
-            <Text style={{ color: colors.foregroundMuted }}>
-              Reading report…
-            </Text>
+              )}
+            </>
           )}
         </View>
       </DetailModal>

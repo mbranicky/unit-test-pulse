@@ -1,6 +1,6 @@
 # Next minor release preview
 
-Candidate **1.2.0**. Feature development is being reviewed through individual PRs; the published version remains **1.1.6**. Version bump, tag and publication await Marek's approval. These screenshots come from a separate Paseo 0.21.5 daemon and desktop profile using generated fixtures. The daily installation remains unchanged.
+Candidate **1.2.0**. Feature development is being reviewed through individual PRs; the published version remains **1.1.6**. Version bump, tag and publication await Marek's approval. These screenshots come from a separate Paseo 0.21.5 daemon and desktop profile using generated fixtures. Development and screenshot capture use the separate instance; daily reloads follow an explicit user request.
 
 ## Category count badges — DEV-62
 
@@ -66,8 +66,18 @@ Review the complete selected batch or a single run, copy Markdown/JSON and save/
 
 ![Batch report](docs/features/DEV-74-batch-report.png)
 
+## Toolbar refinement — DEV-76
+
+The top-right toolbar now matches Cypress Pulse: Compare, Run details, Settings, Agent setup and Refresh use icons with hover/focus tooltips. One Run details dialog combines output, diagnostics and report/export actions. Opening a dialog preserves its source run and current page.
+
+[Behavior and checks](docs/features/DEV-76.md)
+
+![Compact run toolbar](docs/features/DEV-76-toolbar.png)
+
+![Consolidated run details](docs/features/DEV-76-run-details.png)
+
 ## Validation and release boundary
 
 Each feature has its own PR, local typecheck/unit and real-runner/component tests, package checks and Node 22/24 CI. Adapter coverage includes Vitest 4/5, Jest, Mocha 11/12, Bun, Jasmine 6/7 and Node built-in tests. Private desktop checks cover the actual actions and each screenshot; targeted compact/dark checks supplement desktop previews. Windows validation was not performed in this development batch.
 
-No release tag, version bump, npm publication or daily-instance reload is part of this preview. On approval, finalize 1.2.0 versioned documentation and artifacts, run release checks, merge the release PR, tag and publish through the established release workflow.
+Release tagging, the version bump and npm publication await approval; a requested daily reload is separate from release approval. On approval, finalize 1.2.0 versioned documentation and artifacts, run release checks, merge the release PR, tag and publish through the established release workflow.

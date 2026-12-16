@@ -90,7 +90,7 @@ Add helper `--watch` before `--` for ongoing monitoring. Each rerun has independ
 
 Failure reports retain assertion stacks and available expected/actual values; hook and global fixture failures remain visible even when assertions pass. Mocha 11 can exit with code 0 after a global teardown error; the panel still reports the captured error while the helper preserves that native exit code. Final retry counts distinguish flaky passes. Mocha's skipped tests and pending declarations both appear as **Skipped**. Dry runs display **No executed tests**. Source previews support BDD/TDD declarations, `context` / `specify`, and Mocha import aliases. Mocha does not supply declaration locations, so duplicate or generated titles may require opening the full file.
 
-Mocha stdout/stderr is available in **Run output**. Its reporter events do not identify which test owns console output, so the helper does not assign that output to individual tests or files. A private temporary result journal bridges native CLI subprocesses and forced exits; it is removed when the helper stops normally.
+Mocha stdout/stderr is available in **Run details → Output**. Its reporter events do not identify which test owns console output, so the helper does not assign that output to individual tests or files. A private temporary result journal bridges native CLI subprocesses and forced exits; it is removed when the helper stops normally.
 
 ## Bun tests
 
@@ -100,7 +100,7 @@ The observer connects to a private inspector bound to `127.0.0.1` on an automati
 
 Add helper `--watch` before `--` (or native `--watch`) for an ongoing watcher. Cycles and idle states are separate. Bun provides no structured run-end event, so watch completion validates the native summary against structured outcomes after an inspector protocol barrier. Console output that resembles a summary is ignored. Missing results are reported as incomplete instead of a successful complete capture.
 
-**Diagnostics limitation:** Bun does not include a test ID in console or lifecycle error events. Failure messages, assertion diffs, and any supplied stack frames remain at run scope in **Run output**. Per-test details show the result and source declaration and direct you to that output; errors and logs are never assigned to a test by timing. Some assertion errors provide no stack frames. Hook/runtime errors and unsuccessful coverage checks stay visible even when the captured assertions pass. Intermediate retry diagnostics can remain in Run output after a flaky pass.
+**Diagnostics limitation:** Bun does not include a test ID in console or lifecycle error events. Failure messages, assertion diffs, and any supplied stack frames remain at run scope in **Run details → Output**. Per-test details show the result and source declaration and direct you to that output; errors and logs are never assigned to a test by timing. Some assertion errors provide no stack frames. Hook/runtime errors and unsuccessful coverage checks stay visible even when the captured assertions pass. Intermediate retry diagnostics can remain in Run details → Output after a flaky pass.
 
 ## Jasmine tests
 
@@ -108,7 +108,7 @@ Use `--runner jasmine` for Jasmine 6/7 projects. The helper launches the project
 
 The panel captures live spec results, assertion messages and stacks, suite/global failures, durations, pending/excluded/not-applicable results, and the random seed when supplied. Jasmine's normal reporter results contain formatted assertion messages rather than separate expected/actual objects. Pending, excluded, and Jasmine 7's not-applicable tests appear as **Skipped**, with their native status retained. Native duplicate-name checks remain enabled; repeated names in different suites or files retain separate identities. Source previews support Jasmine globals and `jasmine-core` aliases; generated or ambiguous declarations may require opening the full file. Declaration filenames depend on Jasmine's own stack inspection, so projects wrapping `it()` / `describe()` should retain their existing `extraItStackFrames` / `extraDescribeStackFrames` settings.
 
-Process stdout/stderr remains in **Run output**. Only `jasmine.debugLog()` records supplied with a spec identity and pending/not-applicable reasons are attached to a test; Jasmine normally emits debug logs for failing specs. The helper never guesses console ownership from execution timing. A private temporary result journal preserves final events across Jasmine's explicit process exit and is removed on normal helper shutdown.
+Process stdout/stderr remains in **Run details → Output**. Only `jasmine.debugLog()` records supplied with a spec identity and pending/not-applicable reasons are attached to a test; Jasmine normally emits debug logs for failing specs. The helper never guesses console ownership from execution timing. A private temporary result journal preserves final events across Jasmine's explicit process exit and is removed on normal helper shutdown.
 
 Jasmine has no native watch mode, so helper/native `--watch` is rejected. Focused suites retain Jasmine's incomplete status notice and nonzero exit. Empty selections, skip-only runs, timeouts, reporter errors, loader failures, and unsuccessful process exits are never presented as successful assertion verification. Jasmine has no native retries to report.
 
@@ -120,7 +120,7 @@ Jasmine has no native watch mode, so helper/native `--watch` is rejected. Focuse
 - Expand a test for its failure message, **Stack trace & details**, and **Logs**. Reports include captured errors, available diffs, runner/project identity, retry information, and an output excerpt. **Run report** also lists the slowest captured test durations.
 - **Test details** shows the selected `it()` / `test()` declaration above its report, with original line numbers, **Copy source**, and **Open full file**. Nested suites, standard modifiers, aliases imported from Vitest/Jest/Mocha/Bun/Jasmine/Node, CommonJS Mocha/Bun/Jasmine/Node aliases, context subtests, and parameterized tests with runner locations are supported. Older runs use an unambiguous title-path match. Generated/custom declarations that cannot be matched show an explanation and full-file access.
 - Click a filename for a read-only preview of its current contents with line numbers. The file may have changed since execution. Source reads are restricted to files reported by the run, within the selected workspace, up to 1 MiB.
-- **Run output** contains stdout/stderr plus separately captured console records. Log views support text search, stream filters, following the latest 100 records, pausing to browse pages, and copying a page.
+- **Run details → Output** contains stdout/stderr plus separately captured console records. Log views support text search, stream filters, following the latest 100 records, pausing to browse pages, and copying a page.
 - A composer pill above the prompt shows active runs and recent outcomes even when the panel is closed. It follows existing pills and opens Unit Test Pulse without a spinning icon.
 
 <details>

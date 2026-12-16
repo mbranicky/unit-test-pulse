@@ -26,7 +26,15 @@ import {
   FILE_PAGE_SIZE,
   TEST_PAGE_SIZE,
 } from "../shared/rpc";
-import { Action, Divider, StatusIcon, tone, live, basename } from "./ui";
+import {
+  Action,
+  ToolbarButton,
+  Divider,
+  StatusIcon,
+  tone,
+  live,
+  basename,
+} from "./ui";
 import { AgentSetup } from "./setup";
 import { RunSummary } from "./run-summary";
 import { FileGroup } from "./file-group";
@@ -120,17 +128,21 @@ export function PulsePanel({
     refetchInterval: 2000,
   });
   const detailRequest = useRef(0);
-  useEffect(() => {
-    setOffset(0);
-  }, [
+  // Pinning the currently displayed run for a toolbar dialog keeps its page.
+  const pagingScope = JSON.stringify([
     filter,
     search,
     fileId,
-    selected,
     host.id,
     workspaceId,
+    selected ?? query.data?.selectedId,
     query.data?.selectedId,
   ]);
+  const previousPagingScope = useRef(pagingScope);
+  useEffect(() => {
+    if (previousPagingScope.current !== pagingScope) setOffset(0);
+    previousPagingScope.current = pagingScope;
+  }, [pagingScope]);
   useEffect(() => {
     setSelected(undefined);
     detailRequest.current++;
@@ -216,13 +228,17 @@ export function PulsePanel({
   const files = run?.files || [];
   const pageSize = viewedFileId ? TEST_PAGE_SIZE : FILE_PAGE_SIZE;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
+    <View
+      testID="pulse-panel"
+      style={{ flex: 1, backgroundColor: colors.surface0 }}
+    >
       <View
         style={{
           flexDirection: "row",
           flexWrap: "wrap",
           alignItems: "center",
-          paddingHorizontal: 6,
+          paddingHorizontal: 8,
+          zIndex: 1,
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
         }}
@@ -234,29 +250,68 @@ export function PulsePanel({
           selected={history}
           onPress={() => setHistory((v) => !v)}
         />
-        <View style={{ flex: 1 }} />
-        <Action
-          label="Settings"
-          icon="Settings"
-          colors={colors}
-          onPress={onSettings}
-        />
-        <Action
-          label="Agent setup"
-          icon="Bot"
-          colors={colors}
-          selected={setup}
-          onPress={() => setSetup((v) => !v)}
-        />
-        <Action
-          label="Refresh"
-          icon="RefreshCw"
-          iconOnly
-          colors={colors}
-          onPress={() => {
-            void query.refetch();
+        <View
+          testID="pulse-run-toolbar"
+          style={{
+            flexDirection: "row",
+            marginLeft: "auto",
+            alignItems: "center",
           }}
-        />
+        >
+          {run ? (
+            <>
+              <RunComparison
+                key={`compare:${run.id}`}
+                workspaceId={workspaceId}
+                hostId={host.id}
+                runId={run.id}
+                colors={colors}
+                onOpen={() => setSelected((previous) => previous ?? run.id)}
+                onTest={(id) => {
+                  void details(id);
+                }}
+                onLogs={(id) =>
+                  setDetail({
+                    title: "Test logs",
+                    logs: { runId: run.id, testId: id },
+                  })
+                }
+              />
+              <ReportControls
+                key={`run-report:${run.id}`}
+                workspaceId={workspaceId}
+                hostId={host.id}
+                runId={run.id}
+                toolbar
+                onOpen={() => setSelected((previous) => previous ?? run.id)}
+                colors={colors}
+                onExecution={openReportExecution}
+                onSaved={revealExport}
+              />
+            </>
+          ) : null}
+          <ToolbarButton
+            label="Settings"
+            icon="Settings"
+            colors={colors}
+            onPress={onSettings}
+          />
+          <ToolbarButton
+            label="Agent setup"
+            icon="Bot"
+            colors={colors}
+            selected={setup}
+            onPress={() => setSetup((v) => !v)}
+          />
+          <ToolbarButton
+            label="Refresh runs"
+            icon="RefreshCw"
+            colors={colors}
+            onPress={() => {
+              void query.refetch();
+            }}
+          />
+        </View>
       </View>
       <ScrollView
         contentContainerStyle={{ padding: layout.compact ? 12 : 16, gap: 20 }}
@@ -451,22 +506,6 @@ export function PulsePanel({
                 setFileId(undefined);
               }}
             />
-            <RunComparison
-              key={`compare:${run.id}`}
-              workspaceId={workspaceId}
-              hostId={host.id}
-              runId={run.id}
-              colors={colors}
-              onTest={(id) => {
-                void details(id);
-              }}
-              onLogs={(id) =>
-                setDetail({
-                  title: "Test logs",
-                  logs: { runId: run.id, testId: id },
-                })
-              }
-            />
             {run.notices.map((n, i) => (
               <Text
                 key={i}
@@ -489,33 +528,6 @@ export function PulsePanel({
                 {e.message}
               </Text>
             ))}
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              <Action
-                label="Run output"
-                icon="Logs"
-                colors={colors}
-                onPress={() =>
-                  setDetail({ title: "Run output", logs: { runId: run.id } })
-                }
-              />
-              <Action
-                label="Run report"
-                icon="FileText"
-                colors={colors}
-                onPress={() => {
-                  void details();
-                }}
-              />
-            </View>
-            <ReportControls
-              key={`run-report:${run.id}`}
-              workspaceId={workspaceId}
-              hostId={host.id}
-              runId={run.id}
-              colors={colors}
-              onExecution={openReportExecution}
-              onSaved={revealExport}
-            />
             <Divider colors={colors} />
             <View style={{ gap: 10 }}>
               <View

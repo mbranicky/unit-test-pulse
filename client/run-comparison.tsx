@@ -1,10 +1,11 @@
+import { DetailModal } from "./detail-modal";
 import { ScrollView } from "@getpaseo/plugin/client/react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { comparison } from "../shared/rpc";
-import { Action, type Colors, basename } from "./ui";
+import { Action, ToolbarButton, type Colors, basename } from "./ui";
 const labels: Record<string, string> = {
   newFailure: "Newly failing",
   persistentFailure: "Still failing",
@@ -19,6 +20,7 @@ export function RunComparison({
   colors,
   onTest,
   onLogs,
+  onOpen,
 }: {
   workspaceId: string;
   hostId: string;
@@ -26,6 +28,7 @@ export function RunComparison({
   colors: Colors;
   onTest(id: string): void;
   onLogs(id: string): void;
+  onOpen?(): void;
 }) {
   const [choices, setChoices] = useState(false);
   const [open, setOpen] = useState(false),
@@ -55,14 +58,24 @@ export function RunComparison({
   }) =>
     `${r.id.slice(0, 8)} · ${new Date(r.startedAt).toLocaleString()} · ${r.branch || "branch unknown"} · ${r.commit?.slice(0, 8) || "revision unknown"}${r.dirty ? " · uncommitted changes" : ""}`;
   return (
-    <View style={{ gap: 8 }}>
-      <Action
-        label={open ? "Hide comparison" : "Compare with previous run"}
+    <>
+      <ToolbarButton
+        label="Compare runs"
         icon="GitCompare"
         colors={colors}
-        onPress={() => setOpen(!open)}
+        selected={open}
+        onPress={() => {
+          onOpen?.();
+          setOpen(true);
+        }}
       />
-      {open ? (
+      <DetailModal
+        title="Compare runs"
+        open={open}
+        wide
+        colors={colors}
+        close={() => setOpen(false)}
+      >
         <View
           style={{
             gap: 8,
@@ -129,12 +142,18 @@ export function RunComparison({
                         <Action
                           label={`Details: ${c.title}`}
                           colors={colors}
-                          onPress={() => onTest(c.testId)}
+                          onPress={() => {
+                            setOpen(false);
+                            onTest(c.testId);
+                          }}
                         />
                         <Action
                           label={`Logs: ${c.title}`}
                           colors={colors}
-                          onPress={() => onLogs(c.testId)}
+                          onPress={() => {
+                            setOpen(false);
+                            onLogs(c.testId);
+                          }}
                         />
                       </View>
                     </View>
@@ -175,7 +194,7 @@ export function RunComparison({
             </Text>
           )}
         </View>
-      ) : null}
-    </View>
+      </DetailModal>
+    </>
   );
 }

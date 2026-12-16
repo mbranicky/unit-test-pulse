@@ -41,7 +41,7 @@ export function bunReporter(publish, { watch = false } = {}) {
     publish({
       type: "notice",
       message:
-        "Bun console output and lifecycle errors are run-scoped: the inspector supplies no owning test identity. Open Run output for failure messages and available stack frames.",
+        "Bun console output and lifecycle errors are run-scoped: the inspector supplies no owning test identity. Open Run details → Output for failure messages and available stack frames.",
     });
   }
   start();
@@ -102,8 +102,8 @@ export function bunReporter(publish, { watch = false } = {}) {
               {
                 message:
                   meta.status === "timeout"
-                    ? "Bun reported a test timeout. Open Run output for captured diagnostics."
-                    : "Bun reported this test as failed. Open Run output for failure messages, diffs, and available stack frames.",
+                    ? "Bun reported a test timeout. Open Run details → Output for captured diagnostics."
+                    : "Bun reported this test as failed. Open Run details → Output for failure messages, diffs, and available stack frames.",
               },
             ]
           : [],
@@ -184,7 +184,7 @@ export function bunReporter(publish, { watch = false } = {}) {
         type: "error",
         error: {
           message:
-            "Bun exited unsuccessfully after the captured assertions. Inspect Run output for configuration, hook, coverage, or runtime failures.",
+            "Bun exited unsuccessfully after the captured assertions. Inspect Run details → Output for configuration, hook, coverage, or runtime failures.",
         },
       });
     publish({

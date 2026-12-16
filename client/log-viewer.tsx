@@ -63,7 +63,7 @@ export function LogViewer({
         style={{ color: colors.foregroundMuted, fontSize: 12, lineHeight: 18 }}
       >
         {testId
-          ? "Only explicitly test-attributed console output appears here. Unassigned stdout/stderr remains in Run output."
+          ? "Only explicitly test-attributed console output appears here. Unassigned stdout/stderr remains in Run details → Output."
           : fileId
             ? "File-attributed console output. Jest may supply it only when the file finishes."
             : "Process output and structured console records are separate captures; repeated text can appear in both."}

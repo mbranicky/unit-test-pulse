@@ -1,6 +1,6 @@
 # Compare retained runs
 
-Open Compare with previous run to inspect newly failing tests, persistent failures, clean fixes and passes after retry. The default baseline is a previous complete run with the same captured project, runner/version, invocation/configuration and selection fingerprint. Choose another retained baseline to compare or see why its scope is incompatible.
+Open Compare runs in the top-right toolbar to inspect newly failing tests, persistent failures, clean fixes and passes after retry. The default baseline is a previous complete run with the same captured project, runner/version, invocation/configuration and selection fingerprint. Choose another retained baseline to compare or see why its scope is incompatible.
 
 Counts cover the full comparison; change rows are paged separately and link to existing source/diagnostics and logs. Missing, skipped, todo, cancelled, incomplete and ambiguous duplicate identities are excluded with reasons. Changes of revision are allowed and displayed; current results and stored history are never rewritten.
 

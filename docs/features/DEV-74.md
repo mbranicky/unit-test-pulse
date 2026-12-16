@@ -1,6 +1,6 @@
 # Complete-scope reports and exports
 
-Batch report reviews the explicit selected plan, independently of displayed file pages, expanded cards, search or category tabs. Export run report works for a single execution without inventing a batch. Reports distinguish completion from verification, so a fully captured failed run is never described as passing.
+Batch report reviews the explicit selected plan, independently of displayed file pages, expanded cards, search or category tabs. Run details → Report & export works for a single execution without inventing a batch. Reports distinguish completion from verification, so a fully captured failed run is never described as passing.
 
 The summary separates planned/completed/queued/interrupted/incomplete/not-run suites, captured test outcomes, suite attempts and test retries. Only the latest attempt for each planned suite contributes outcomes. Branch/commit/configuration metadata and the entire planned selection remain available in Markdown/JSON. Wall time includes waiting between commands; summed known native suite durations and missing timings are separate. Overlapping command execution is labeled.
 

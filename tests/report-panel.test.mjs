@@ -38,7 +38,7 @@ const ui = load("../client/ui.tsx", {
   "@getpaseo/plugin/client/react-native": { Icon: "Icon" },
 });
 
-async function render(t) {
+async function render(t, toolbar = false) {
   let failRead = false,
     failSave = false,
     failCopy = false,
@@ -103,6 +103,12 @@ async function render(t) {
     },
     "../shared/rpc": contracts,
     "./ui": ui,
+    "./log-viewer": {
+      LogViewer: (props) => React.createElement("LogViewer", props),
+    },
+    "./run-diagnostics": {
+      RunDiagnostics: (props) => React.createElement("RunDiagnostics", props),
+    },
     "./detail-modal": {
       DetailModal: (props) =>
         React.createElement("DetailModal", {
@@ -123,7 +129,8 @@ async function render(t) {
         React.createElement(ReportControls, {
           workspaceId: "w",
           hostId: "h",
-          batchId: "chosen",
+          ...(toolbar ? { runId: "chosen" } : { batchId: "chosen" }),
+          toolbar,
           colors: {},
           onExecution: (r, t) => (opened = [r, t]),
           onSaved: (path) => (revealed = path),
@@ -237,4 +244,146 @@ test("clipboard/save/read failures are visible and pending copy never reports ea
   h.failRead();
   await act(async () => h.q.invalidateQueries());
   await h.settle("Report unavailable");
+});
+
+test("one icon-only run details control exposes output, diagnostics and report/export tabs", async (t) => {
+  const h = await render(t, true);
+  assert.equal(h.reads.length, 0);
+  assert.equal(h.renderer.root.findAllByType("Text").length, 0);
+  await h.click("Run details");
+  await h.settle("Report scope");
+  assert.equal(h.reads.at(-1).runId, "chosen");
+  await h.click("Output");
+  let output = h.renderer.root.findByType("LogViewer");
+  assert.equal(output.props.runId, "chosen");
+  assert.equal(h.renderer.root.findAllByType("RunDiagnostics").length, 0);
+  await h.click("Diagnostics");
+  assert.equal(
+    h.renderer.root.findByType("RunDiagnostics").props.runId,
+    "chosen",
+  );
+  assert.equal(h.renderer.root.findAllByType("LogViewer").length, 0);
+  await h.click("Report & export");
+  await h.settle("50 selected");
+  await h.click("Copy Markdown");
+  await h.settle("Markdown report copied");
+  h.failRead();
+  await act(async () => h.q.invalidateQueries());
+  await h.settle("Report unavailable");
+  await h.click("Output");
+  assert.equal(h.renderer.root.findByType("LogViewer").props.runId, "chosen");
+  await act(async () =>
+    h.renderer.root.findByType("DetailModal").props.close(),
+  );
+  assert.equal(h.renderer.root.findAllByType("LogViewer").length, 0);
+  assert.equal(h.renderer.root.findAllByType("RunDiagnostics").length, 0);
+});
+
+test("toolbar tooltips reveal labels on hover and keyboard focus without persistent button text", async (t) => {
+  let pressed = 0,
+    renderer;
+  await act(async () => {
+    renderer = TestRenderer.create(
+      React.createElement(ui.ToolbarButton, {
+        label: "Settings",
+        icon: "Settings",
+        colors: {},
+        onPress: () => pressed++,
+      }),
+    );
+  });
+  t.after(() => act(async () => renderer.unmount()));
+  const button = () => renderer.root.findByType("Pressable"),
+    text = () => renderer.root.findAllByType("Text");
+  assert.equal(text().length, 0);
+  assert.equal(button().props.accessibilityLabel, "Settings");
+  await act(async () => button().props.onHoverIn());
+  assert.equal(text()[0].children.join(""), "Settings");
+  await act(async () => button().props.onHoverOut());
+  assert.equal(text().length, 0);
+  await act(async () => button().props.onFocus());
+  assert.equal(text()[0].children.join(""), "Settings");
+  await act(async () => button().props.onBlur());
+  assert.equal(text().length, 0);
+  await act(async () => button().props.onPress());
+  assert.equal(pressed, 1);
+  assert.equal(text().length, 0);
+});
+
+test("run diagnostics preserve scoped reads and visible clipboard/read errors", async (t) => {
+  const requests = [],
+    copies = [];
+  let failCopy = false,
+    failRead = false;
+  const { RunDiagnostics } = load("../client/run-diagnostics.tsx", {
+    "react-native": native,
+    "@getpaseo/plugin/client/react-native": {
+      copyText: async (text) => {
+        if (failCopy) throw Error("denied");
+        copies.push(text);
+      },
+    },
+    "@getpaseo/plugin/client": {
+      useRpc: () => async (input) => {
+        requests.push(input);
+        if (failRead) throw Error("offline");
+        return { text: "Native assertion and run diagnostics" };
+      },
+    },
+    "../shared/rpc": { diagnostics: {} },
+    "./ui": ui,
+  });
+  const q = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  let renderer;
+  await act(async () => {
+    renderer = TestRenderer.create(
+      React.createElement(
+        QueryClientProvider,
+        { client: q },
+        React.createElement(RunDiagnostics, {
+          workspaceId: "w",
+          hostId: "h",
+          runId: "retained",
+          colors: {},
+        }),
+      ),
+    );
+  });
+  t.after(async () => {
+    await act(async () => renderer.unmount());
+    q.clear();
+  });
+  const text = () =>
+      renderer.root
+        .findAllByType("Text")
+        .map((n) => n.children.join(""))
+        .join("\n"),
+    settle = async (expected) => {
+      for (let i = 0; i < 100; i++) {
+        await act(async () => new Promise((r) => setTimeout(r, 5)));
+        if (text().includes(expected)) return;
+      }
+      assert.fail(text());
+    },
+    copy = () =>
+      act(async () =>
+        renderer.root
+          .findAllByType("Pressable")
+          .find((n) => n.props.accessibilityLabel === "Copy diagnostics")
+          .props.onPress({ stopPropagation() {} }),
+      );
+  await settle("Native assertion");
+  assert.equal(requests[0].workspaceId, "w");
+  assert.equal(requests[0].runId, "retained");
+  await copy();
+  await settle("Diagnostics copied.");
+  assert.equal(copies[0], "Native assertion and run diagnostics");
+  failCopy = true;
+  await copy();
+  await settle("Could not copy diagnostics");
+  failRead = true;
+  await act(async () => q.invalidateQueries());
+  await settle("Run diagnostics unavailable");
 });

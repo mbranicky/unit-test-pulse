@@ -389,7 +389,7 @@ export default function contribute(server: PluginServerContext) {
         failureText(run, input) +
         (output
           ? `\n\n## Captured output excerpt (up to 20 records / 32 KiB)\n${output}\nOpen Logs for the captured stream and any further records.`
-          : "\n\nNo captured output at this scope. Open Run output for unassigned process output."),
+          : "\n\nNo captured output at this scope. Open Run details → Output for unassigned process output."),
     };
   });
   server.handle(specSource, async (input, { paseo }) => {
