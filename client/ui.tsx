@@ -66,6 +66,7 @@ export function Action({
   iconOnly = false,
   badge,
   badgeNotice,
+  outlined = false,
 }: {
   label: string;
   icon?: string;
@@ -77,7 +78,10 @@ export function Action({
   iconOnly?: boolean;
   badge?: number;
   badgeNotice?: string;
+  outlined?: boolean;
 }) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
   return (
     <Pressable
       accessibilityRole="button"
@@ -88,6 +92,10 @@ export function Action({
       }
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
+      onHoverIn={() => outlined && setHover(true)}
+      onHoverOut={() => setHover(false)}
+      onFocus={() => outlined && setFocus(true)}
+      onBlur={() => setFocus(false)}
       onPress={(event) => {
         event.stopPropagation();
         onPress();
@@ -95,15 +103,18 @@ export function Action({
       style={({ pressed }) => ({
         minHeight: 40,
         minWidth: 40,
+        ...(outlined ? { maxWidth: "100%" as const } : {}),
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: icon ? 8 : 10,
+        gap: outlined ? 8 : 6,
+        paddingHorizontal: outlined ? 12 : icon ? 8 : 10,
+        borderWidth: outlined ? 1 : 0,
+        borderColor: focus ? colors.accent : colors.border,
         borderRadius: 6,
         backgroundColor: primary
           ? colors.accent
-          : selected || pressed
+          : selected || pressed || (outlined && (hover || focus))
             ? colors.surface2
             : "transparent",
         opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
@@ -112,7 +123,7 @@ export function Action({
       {icon ? (
         <Icon
           name={icon}
-          size={14}
+          size={outlined ? 16 : 14}
           color={primary ? colors.accentForeground : colors.foregroundMuted}
         />
       ) : null}
@@ -120,6 +131,7 @@ export function Action({
         <Text
           style={{
             color: primary ? colors.accentForeground : colors.foreground,
+            ...(outlined ? { flexShrink: 1 } : {}),
             fontSize: 12,
             fontWeight: selected || primary ? "600" : "400",
           }}

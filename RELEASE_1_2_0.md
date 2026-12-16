@@ -1,14 +1,14 @@
-# Next minor release preview
+# Unit Test Pulse 1.2.0 feature guide
 
-Candidate **1.2.0**. Feature development is being reviewed through individual PRs; the published version remains **1.1.6**. Version bump, tag and publication await Marek's approval. These screenshots come from a separate Paseo 0.21.5 daemon and desktop profile using generated fixtures. Development and screenshot capture use the separate instance; daily reloads follow an explicit user request.
+Version **1.2.0**. Features were delivered through reviewed PRs and verified using a separate Paseo 0.21.5 daemon and desktop profile with generated fixtures. The report controls were refined together during maintainer review.
 
 ## Category count badges — DEV-62
 
-All, Failed, Flaky and Skipped / Todo show full scoped counts across file pages. Retry passes count once as flaky, and partial captures show a completeness marker.
+Failed, Flaky and Skipped / Todo show nonzero full scoped counts across file pages; All has no badge. Retry passes count once as flaky, and partial captures show a completeness marker.
 
 [PR #19](https://github.com/mbranicky/unit-test-pulse/pull/19) · [Behavior and checks](docs/features/DEV-62.md)
 
-![Category badges](docs/features/DEV-62-category-counts.png)
+![Category badges](docs/features/DEV-77-badges.png)
 
 ## Explicit multi-command batches — DEV-60
 
@@ -24,7 +24,7 @@ Compare compatible captured configurations to find new/persistent failures, clea
 
 [PR #21](https://github.com/mbranicky/unit-test-pulse/pull/21) · [Behavior and checks](docs/features/DEV-69.md)
 
-![Run comparison](docs/features/DEV-69-run-comparison.png)
+![Run comparison](docs/features/DEV-77-comparison.png)
 
 ## Reviewed targeted reruns — DEV-70
 
@@ -62,7 +62,7 @@ Test details show clean passes, passes after retries and failures per comparable
 
 Review the complete selected batch or a single run, copy Markdown/JSON and save/download reports explicitly. Completion and verification, suite/test/retry units, wall and summed durations stay separate. Source diagnostics are linked; logs are opt-in and truncation/retention limits are visible.
 
-[Behavior and checks](docs/features/DEV-74.md)
+[PR #26](https://github.com/mbranicky/unit-test-pulse/pull/26) · [Behavior and checks](docs/features/DEV-74.md)
 
 ![Batch report](docs/features/DEV-74-batch-report.png)
 
@@ -74,7 +74,7 @@ The top-right toolbar now matches Cypress Pulse: Compare, Run details, Settings,
 
 ![Compact run toolbar](docs/features/DEV-76-toolbar.png)
 
-![Consolidated run details](docs/features/DEV-76-run-details.png)
+![Consolidated run details](assets/run-report.png)
 
 ## Comparison and rerun refinement — DEV-77
 
@@ -84,8 +84,14 @@ Comparison now follows Cypress Pulse with identifiable Earlier/Current cards and
 
 ![Comparison cards](docs/features/DEV-77-comparison.png)
 
-## Validation and release boundary
+## Report controls review
+
+Report actions use consistent icons, subtle outlines, hover/pressed feedback and keyboard focus. Source diagnostics and the Markdown preview toggle remain left-aligned, and controls wrap within compact panels.
+
+![Report controls](assets/run-report.png)
+
+## Validation
 
 Each feature has its own PR, local typecheck/unit and real-runner/component tests, package checks and Node 22/24 CI. Adapter coverage includes Vitest 4/5, Jest, Mocha 11/12, Bun, Jasmine 6/7 and Node built-in tests. Private desktop checks cover the actual actions and each screenshot; targeted compact/dark checks supplement desktop previews. Windows validation was not performed in this development batch.
 
-Release tagging, the version bump and npm publication await approval; a requested daily reload is separate from release approval. On approval, finalize 1.2.0 versioned documentation and artifacts, run release checks, merge the release PR, tag and publish through the established release workflow.
+The release procedure verifies the complete package before tagging, requires green CI on the exact merged commit and publishes the checked archive through GitHub Actions. GitHub release assets include the npm archive and SHA256SUMS.

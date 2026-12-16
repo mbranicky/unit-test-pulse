@@ -10,8 +10,8 @@ Verified with functional tooltip hover/focus, keyboard activation, comparison pa
 
 ![Compact toolbar](DEV-76-toolbar.png)
 
-![Run details](DEV-76-run-details.png)
+![Run details](../../assets/run-report.png)
 
-![Comparison dialog](DEV-76-comparison.png)
+![Comparison dialog](DEV-77-comparison.png)
 
 ![Narrow panel](DEV-76-toolbar-compact.png)
