@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.2.0
+
+- Track selected multi-command batches with explicit suite positions, completed/queued work and distinct retries, cancellation and retention gaps.
+- Show nonzero Failed, Flaky and Skipped / Todo badges across the full filtered scope; keep All unnumbered.
+- Compare compatible retained runs using Cypress Pulse-style Earlier/Current cards, an earlier-run picker, outcome transitions and source-specific details/logs.
+- Review failed/flaky, individual-test or file reruns before launching; preserve supported configuration and explain unavailable historical replay context once.
+- Navigate failures across pages, inspect active-suite timing and progress quiet periods, and review revision-aware test execution history.
+- Consolidate output, diagnostics and single-run/batch report exports in Run details. Make report actions recognizable with icons, outlines, keyboard focus and compact wrapping.
+- Align the top-right toolbar with Cypress Pulse using icon-only actions and tooltips. Refresh the visual feature guide and affected screenshots.
+- Retain Paseo 0.20.x/0.21.x support and all six runner adapters. Verification covers Node 22/24 CI and a separate macOS Paseo 0.21.5 desktop; Windows and browser-runner modes were not verified in this release batch.
+
 ## 1.1.6
 
 - Restore compatibility with Paseo 0.21.2 and advance the two-release support window to 0.20.x/0.21.x (`>=0.20.0 <0.22.0`), retiring 0.19 support.

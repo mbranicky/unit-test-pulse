@@ -8,7 +8,7 @@ All has no count badge. Other categories have badges only when their counts are 
 
 Design audit: duplicate blocked actions, raw identifiers dominating comparison, repeated diagnostic labels and redundant badges. Direction: restrained test diagnostics using the established Pulse palette and typography; emphasize outcomes and changes through the shared Earlier/Current cards. The repository instructions now require the unslop workflow for UI decisions and Cypress Pulse as the shared reference. Workflow credit: [Unslop by Damir Sokolovsky](https://heydamir.design/unslop), CC BY 4.0.
 
-Validation: 71 unit tests, 209 integration tests and package checks. Component tests cover legacy/available rerun states, distinct category requests, zero/All badges, comparison metadata, paging and source-run links. Separate Paseo desktop checks cover the actual earlier-run picker, earlier diagnostics, current logs, historical rerun notice and wide/compact layouts. No version bump or publication.
+Validation: 71 unit tests, 209 integration tests and package checks. Component tests cover legacy/available rerun states, distinct category requests, zero/All badges, comparison metadata, paging and source-run links. Separate Paseo desktop checks cover the actual earlier-run picker, earlier diagnostics, current logs, historical rerun notice and wide/compact layouts. Delivered with the 1.2.0 feature release. Report controls also use outlined icon buttons and left-aligned diagnostics, verified with hover/focus feedback, keyboard log toggling and compact wrapping.
 
 ![Comparison](DEV-77-comparison.png)
 

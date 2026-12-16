@@ -9,6 +9,8 @@
   "media": [
     "assets/running.png",
     "assets/failure.png",
+    "assets/comparison.png",
+    "assets/run-report.png",
     "assets/skill-setup.png",
     "assets/light.png",
     "assets/test-details.png",
@@ -17,5 +19,12 @@
     "assets/recent-runs.png",
     "assets/settings.png"
   ],
-  "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]]
+  "build": [
+    [
+      "npm",
+      "ci",
+      "--omit=dev",
+      "--ignore-scripts"
+    ]
+  ]
 }

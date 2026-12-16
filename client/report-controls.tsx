@@ -201,9 +201,13 @@ export function ReportControls({
                     the complete selected scope, independent of file filters and
                     pages.
                   </Text>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                  >
                     <Action
                       label="Refresh report"
+                      icon="RefreshCw"
+                      outlined
                       colors={colors}
                       disabled={busy || q.isFetching}
                       onPress={() => {
@@ -217,6 +221,9 @@ export function ReportControls({
                           ? "Omit captured logs"
                           : "Include captured logs"
                       }
+                      icon={includeLogs ? "Check" : "Logs"}
+                      outlined
+                      selected={includeLogs}
                       colors={colors}
                       disabled={busy}
                       onPress={() => {
@@ -231,7 +238,9 @@ export function ReportControls({
                     Logs are optional and may contain sensitive data. Copy/save
                     acts only on your request and never shares externally.
                   </Text>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                  >
                     {(
                       [
                         "copy-markdown",
@@ -242,6 +251,8 @@ export function ReportControls({
                     ).map((kind) => (
                       <Action
                         key={kind}
+                        icon={kind.startsWith("copy") ? "Copy" : "Save"}
+                        outlined
                         label={
                           {
                             "copy-markdown": "Copy Markdown",
@@ -296,6 +307,8 @@ export function ReportControls({
                   {saved ? (
                     <Action
                       label="Show export in Files (Download)"
+                      icon="FolderOpen"
+                      outlined
                       colors={colors}
                       onPress={() => {
                         try {
@@ -312,7 +325,10 @@ export function ReportControls({
                   {d.links.length ? (
                     <ScrollView
                       style={{ maxHeight: 180 }}
-                      contentContainerStyle={{ gap: 4 }}
+                      contentContainerStyle={{
+                        gap: 4,
+                        alignItems: "flex-start",
+                      }}
                     >
                       <Text
                         style={{ color: colors.foreground, fontWeight: "600" }}
@@ -322,6 +338,8 @@ export function ReportControls({
                       {d.links.map((link, i) => (
                         <Action
                           key={`${link.runId}:${link.testId}:${i}`}
+                          icon="FileText"
+                          outlined
                           label={`Inspect ${link.kind}: ${basename(link.file)} · ${link.title} · ${link.runId.slice(0, 8)}`}
                           colors={colors}
                           onPress={() => {
@@ -332,15 +350,19 @@ export function ReportControls({
                       ))}
                     </ScrollView>
                   ) : null}
-                  <Action
-                    label={
-                      preview
-                        ? "Hide Markdown preview"
-                        : "Show Markdown preview"
-                    }
-                    colors={colors}
-                    onPress={() => setPreview(!preview)}
-                  />
+                  <View style={{ alignItems: "flex-start" }}>
+                    <Action
+                      icon={preview ? "ChevronUp" : "ChevronDown"}
+                      outlined
+                      label={
+                        preview
+                          ? "Hide Markdown preview"
+                          : "Show Markdown preview"
+                      }
+                      colors={colors}
+                      onPress={() => setPreview(!preview)}
+                    />
+                  </View>
                   {preview ? (
                     <Text
                       selectable
