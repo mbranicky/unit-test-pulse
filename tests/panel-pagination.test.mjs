@@ -1,3 +1,4 @@
+import * as activityHelpers from "../shared/activity.mjs";
 import * as failureHelpers from "../server/failures.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -204,6 +205,11 @@ async function render(t, run = fixture()) {
     "../shared/rpc": contracts,
     "./ui": ui,
     "./file-group": { FileGroup },
+    "./activity-summary": {
+      ActivitySummary: (props) =>
+        React.createElement("ActivitySummary", { run: props.run }),
+    },
+    "../shared/activity.mjs": activityHelpers,
     "./failure-navigator": { FailureNavigator },
     "./rerun-controls": {
       RerunControls: (props) => React.createElement("RerunControls", props),
@@ -735,4 +741,42 @@ test("late diagnostic responses cannot replace a newer failure or reopen a close
   );
   await act(async () => resolve[run.tests[0].id]({ text: "late after close" }));
   assert.equal(h.renderer.root.findByType("DetailModal").props.open, false);
+});
+
+test("an active owned rerun exposes its saved job identity after panel reopening", async (t) => {
+  const run = fixture(1);
+  run.status = "running";
+  run.endedAt = null;
+  run.rerunJob = "owned-job";
+  const h = await render(t, run);
+  assert.equal(
+    h.renderer.root.findByType("RerunControls").props.initialJobId,
+    "owned-job",
+  );
+  run.status = "interrupted";
+  await act(async () => h.queryClient.invalidateQueries());
+  await h.settle();
+  assert.equal(
+    h.renderer.root.findByType("RerunControls").props.initialJobId,
+    undefined,
+  );
+});
+
+test("active suite timing remains available outside the filtered file list", async (t) => {
+  const run = fixture(60);
+  run.status = "running";
+  run.endedAt = null;
+  run.files[40].status = "running";
+  run.files[40].observedStartedAt = new Date().toISOString();
+  run.tests[0].status = "failed";
+  run.files[0].failed = 1;
+  run.files[0].status = "failed";
+  const h = await render(t, run);
+  await h.click("Failed");
+  await h.settle();
+  assert.deepEqual(h.files(), ["file-0"]);
+  assert.equal(
+    h.renderer.root.findByType("ActivitySummary").props.run.files[0].id,
+    "file-40",
+  );
 });

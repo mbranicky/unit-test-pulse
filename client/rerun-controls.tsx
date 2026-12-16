@@ -23,6 +23,7 @@ export function RerunControls({
   target,
   onRun,
   onPin,
+  initialJobId,
 }: {
   runId: string;
   workspaceId: string;
@@ -31,13 +32,14 @@ export function RerunControls({
   target?: Selection;
   onRun(id: string): void;
   onPin?(): void;
+  initialJobId?: string;
 }) {
   const prepare = useRpc(rerunPrepare),
     start = useRpc(rerunStart),
     status = useRpc(rerunStatus),
     cancel = useRpc(rerunCancel);
   const [selection, setSelection] = useState<Selection>(),
-    [jobId, setJobId] = useState<string>(),
+    [jobId, setJobId] = useState<string | undefined>(initialJobId),
     [pending, setPending] = useState(false),
     [error, setError] = useState(""),
     launching = useRef(false);
@@ -194,6 +196,13 @@ export function RerunControls({
         <Text style={{ color: colors.foreground }}>
           Rerun status unavailable: {String(job.error)}
         </Text>
+      ) : null}
+      {job.isError ? (
+        <Action
+          label="Dismiss unavailable rerun controls"
+          colors={colors}
+          onPress={() => setJobId(undefined)}
+        />
       ) : null}
       {job.data ? (
         <View style={{ gap: 4 }}>
