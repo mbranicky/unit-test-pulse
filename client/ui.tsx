@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
@@ -80,7 +81,11 @@ export function Action({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={badge === undefined ? label : `${label}, ${badge} tests${badgeNotice ? `, ${badgeNotice}` : ""}`}
+      accessibilityLabel={
+        badge === undefined
+          ? label
+          : `${label}, ${badge} tests${badgeNotice ? `, ${badgeNotice}` : ""}`
+      }
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={(event) => {
@@ -123,10 +128,23 @@ export function Action({
         </Text>
       ) : null}
       {badge !== undefined ? (
-        <View style={{ borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1,
-          backgroundColor: colors.surface2 }}>
-          <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "600" }}>
-            {badge}{badgeNotice ? "*" : ""}
+        <View
+          style={{
+            borderRadius: 8,
+            paddingHorizontal: 5,
+            paddingVertical: 1,
+            backgroundColor: colors.surface2,
+          }}
+        >
+          <Text
+            style={{
+              color: colors.foreground,
+              fontSize: 11,
+              fontWeight: "600",
+            }}
+          >
+            {badge}
+            {badgeNotice ? "*" : ""}
           </Text>
         </View>
       ) : null}
@@ -135,4 +153,83 @@ export function Action({
 }
 export function Divider({ colors }: { colors: Colors }) {
   return <View style={{ height: 1, backgroundColor: colors.border }} />;
+}
+
+export function ToolbarButton({
+  label,
+  icon,
+  colors,
+  onPress,
+  selected = false,
+  disabled = false,
+  alignLeft = false,
+}: {
+  label: string;
+  icon: string;
+  colors: Colors;
+  onPress(): void;
+  selected?: boolean;
+  disabled?: boolean;
+  alignLeft?: boolean;
+}) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      onFocus={() => setFocus(true)}
+      onBlur={() => setFocus(false)}
+      onPress={() => {
+        setHover(false);
+        setFocus(false);
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        opacity: disabled ? 0.5 : 1,
+        width: 36,
+        height: 40,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 6,
+        backgroundColor:
+          selected || hover || focus || pressed
+            ? colors.surface2
+            : "transparent",
+      })}
+    >
+      <Icon name={icon} size={15} color={colors.foregroundMuted} />
+      {(hover || focus) && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 42,
+            ...(alignLeft ? { left: 0 } : { right: 0 }),
+            width: 160,
+            alignItems: alignLeft ? "flex-start" : "flex-end",
+          }}
+        >
+          <Text
+            style={{
+              color: colors.foreground,
+              backgroundColor: colors.surface2,
+              fontSize: 12,
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: 5,
+              paddingHorizontal: 8,
+              paddingVertical: 5,
+            }}
+          >
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
 }

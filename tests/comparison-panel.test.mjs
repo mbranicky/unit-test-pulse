@@ -89,6 +89,13 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
     },
     "../shared/rpc": { comparison: {} },
     "./ui": ui,
+    "./detail-modal": {
+      DetailModal: (props) =>
+        React.createElement("DetailModal", {
+          ...props,
+          children: props.open ? props.children : null,
+        }),
+    },
   });
   const q = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
@@ -135,7 +142,7 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
     );
   };
   assert.equal(requests.length, 0);
-  await click("Compare with previous run");
+  await click("Compare runs");
   await settle("Newly failing 125");
   await click("Next changes");
   await settle("Last failure");
@@ -143,8 +150,13 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
   assert.match(text(), /Newly failing 125/);
   await click("Details: Last failure");
   assert.equal(target, "target-last");
+  assert.equal(renderer.root.findByType("DetailModal").props.open, false);
+  await click("Compare runs");
+  await settle("Last failure");
   await click("Logs: Last failure");
   assert.equal(logs, "target-last");
+  await click("Compare runs");
+  await settle("Last failure");
   await click("Choose baseline");
   const button = renderer.root
     .findAllByType("Pressable")

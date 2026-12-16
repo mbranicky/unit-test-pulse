@@ -141,7 +141,7 @@ export function reduce(state, event) {
       )
         state.errors.push({
           message:
-            "The runner exited before publishing a final report. Inspect Run output; results may be incomplete.",
+            "The runner exited before publishing a final report. Inspect Run details → Output; results may be incomplete.",
         });
       reduce(state, { type: "end", interrupted: Boolean(event.signal) });
       state.totalComplete = false;

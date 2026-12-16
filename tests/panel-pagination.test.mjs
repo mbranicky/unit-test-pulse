@@ -233,7 +233,7 @@ async function render(t, run = fixture()) {
       RerunControls: (props) => React.createElement("RerunControls", props),
     },
     "./run-comparison": {
-      RunComparison: () => React.createElement("RunComparison"),
+      RunComparison: (props) => React.createElement("RunComparison", props),
     },
     "./batch-progress": { BatchProgress: () => null },
     "./setup": { AgentSetup: () => null },
@@ -894,7 +894,7 @@ test("full-file preview from retained details keeps the original project scope a
   const h = await render(t, original);
   h.state.report = async () => ({
     text: "captured",
-    sourceNotice:"Current declaration preview unavailable",
+    sourceNotice: "Current declaration preview unavailable",
     sourceFile: original.files[0].file,
   });
   await act(async () =>
@@ -909,4 +909,38 @@ test("full-file preview from retained details keeps the original project scope a
   await h.click("Open full file");
   assert.equal(h.sourceRequests.at(-1).runId, original.id);
   assert.equal(h.sourceRequests.at(-1).file, original.files[0].file);
+});
+
+test("run tools live in the right toolbar and pinning a dialog preserves page and run identity", async (t) => {
+  const run = fixture(60),
+    h = await render(t, run);
+  await h.click("Next");
+  await h.settle();
+  await h.click("Next");
+  await h.settle();
+  assert.match(h.footer(), /page 3/);
+  const toolbar = h.renderer.root.findByProps({ testID: "pulse-run-toolbar" });
+  assert.equal(toolbar.findAllByType("RunComparison").length, 1);
+  assert.equal(toolbar.findAllByType("ReportControls").length, 1);
+  assert.equal(toolbar.findByType("ReportControls").props.toolbar, true);
+  assert.equal(h.buttons("Run output").length, 0);
+  assert.equal(h.buttons("Run report").length, 0);
+  assert.equal(h.buttons("Export run report").length, 0);
+  await act(async () => toolbar.findByType("RunComparison").props.onOpen());
+  await h.settle();
+  assert.match(h.footer(), /page 3/);
+  assert.equal(h.requests.at(-1).offset, 50);
+  assert.equal(h.requests.at(-1).runId, run.id);
+  h.state.runs.unshift({
+    ...fixture(1),
+    id: "newer",
+    startedAt: "2099-01-01T00:00:00Z",
+  });
+  await act(async () => h.queryClient.invalidateQueries());
+  await h.settle();
+  assert.equal(h.renderer.root.findByType("RunComparison").props.runId, run.id);
+  assert.equal(
+    h.renderer.root.findByType("ReportControls").props.runId,
+    run.id,
+  );
 });
