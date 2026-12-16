@@ -1,6 +1,6 @@
 # Compare retained runs
 
-Open Compare runs in the top-right toolbar to inspect newly failing tests, persistent failures, clean fixes and passes after retry. The default baseline is a previous complete run with the same captured project, runner/version, invocation/configuration and selection fingerprint. Choose another retained baseline to compare or see why its scope is incompatible.
+Open Compare runs in the top-right toolbar to inspect newly failing tests, persistent failures, clean fixes and passes after retry. The default baseline is a previous complete run with the same captured project, runner/version, invocation/configuration and selection fingerprint. Earlier run and Current run cards identify the test files and captured metadata. Use Change earlier run to choose another retained baseline from the same project and runner, or see why its scope is incompatible.
 
 Counts cover the full comparison; change rows are paged separately and link to existing source/diagnostics and logs. Missing, skipped, todo, cancelled, incomplete and ambiguous duplicate identities are excluded with reasons. Changes of revision are allowed and displayed; current results and stored history are never rewritten.
 
@@ -8,4 +8,4 @@ New executions capture available branch/commit/dirty metadata and a command/conf
 
 Verified with real successive Vitest executions, all four transitions, configuration/selection/identity exclusions, 125-change UI pagination, baseline selection and actionable diagnostics/log links. The screenshot uses generated fixtures in the separate Paseo instance.
 
-![Run comparison](DEV-69-run-comparison.png)
+![Run comparison](DEV-77-comparison.png)
