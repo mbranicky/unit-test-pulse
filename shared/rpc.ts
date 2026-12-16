@@ -37,6 +37,15 @@ const fileSchema = z.object({
   errors: z.array(error),
 });
 export const runSchema = z.object({
+  context: z
+    .object({
+      fingerprint: z.string().nullable(),
+      branch: z.string().nullable(),
+      commit: z.string().nullable(),
+      dirty: z.boolean().nullable(),
+      notice: z.string(),
+    })
+    .optional(),
   schemaVersion: z.literal(1),
   id: z.string(),
   sessionId: z.string(),
@@ -212,5 +221,48 @@ export const batches = defineRpc({
         suites: z.array(batchSuite),
       })
       .nullable(),
+  }),
+});
+
+const runIdentity = z.object({
+  id: z.string(),
+  startedAt: z.string(),
+  branch: z.string().nullable(),
+  commit: z.string().nullable(),
+  dirty: z.boolean().nullable(),
+});
+export const comparison = defineRpc({
+  name: "comparison.read",
+  input: identity.extend({
+    baselineId: z.string().optional(),
+    offset: z.number().int().min(0).default(0),
+  }),
+  output: z.object({
+    current: runIdentity,
+    baseline: runIdentity.nullable(),
+    baselines: z.array(runIdentity),
+    reason: z.string().nullable(),
+    notice: z.string(),
+    counts: z.object({
+      newFailure: z.number(),
+      persistentFailure: z.number(),
+      fixed: z.number(),
+      retryRecovery: z.number(),
+      excluded: z.number(),
+    }),
+    changes: z.array(
+      z.object({
+        kind: z.string(),
+        testId: z.string(),
+        fileId: z.string(),
+        file: z.string(),
+        title: z.string(),
+        runId: z.string(),
+      }),
+    ),
+    excluded: z.array(
+      z.object({ file: z.string(), title: z.string(), reason: z.string() }),
+    ),
+    next: z.number().nullable(),
   }),
 });

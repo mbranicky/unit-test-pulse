@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { captureContext } from "./context.mjs";
 import {
   createBatch,
   associateBatch,
@@ -181,6 +182,12 @@ export async function main(args = process.argv.slice(2)) {
         workspaceRoot,
       )
     : undefined;
+  const context = captureContext(
+    projectRoot,
+    selected.runner,
+    native,
+    selected.executable,
+  );
   const sessionId = randomBytes(16).toString("hex");
   let state,
     writeLog,
@@ -212,6 +219,7 @@ export async function main(args = process.argv.slice(2)) {
       runnerVersion: selected.version,
       mode: options.watch ? "watch" : "run",
       ownerPid: process.pid,
+      context,
     });
     if (batch) {
       state.batch = batch;

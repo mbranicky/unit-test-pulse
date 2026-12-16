@@ -1,6 +1,7 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import {
   dashboard,
+  comparison,
   batches,
   FILE_PAGE_SIZE,
   TEST_PAGE_SIZE,
@@ -43,6 +44,60 @@ export default function contribute(server: PluginServerContext) {
     diff: undefined,
     actual: undefined,
     expected: undefined,
+  });
+  server.handle(comparison, async (input, { paseo }) => {
+    const { compareRuns, contextCompatibility } =
+      await import("./server/compare.mjs");
+    const workspace = await directory(paseo, input.workspaceId),
+      current = readRun(input.runId, workspace),
+      { runs } = listRuns(workspace);
+    const candidates = runs.filter(
+      (r: any) => r.id !== current.id && r.startedAt < current.startedAt,
+    );
+    const picked = input.baselineId
+      ? candidates.find((r: any) => r.id === input.baselineId)
+      : candidates.find(
+          (r: any) =>
+            !contextCompatibility(current, r) &&
+            r.endedAt &&
+            r.totalComplete &&
+            !r.signal,
+        );
+    const ident = (r: any) => ({
+      id: r.id,
+      startedAt: r.startedAt,
+      branch: r.context?.branch ?? null,
+      commit: r.context?.commit ?? null,
+      dirty: r.context?.dirty ?? null,
+    });
+    const result = picked
+      ? compareRuns(current, readRun(picked.id, workspace))
+      : {
+          reason: input.baselineId
+            ? "The selected baseline is unavailable or not earlier than this run."
+            : "No previous comparable run is retained. New runs capture command/configuration context.",
+          notice:
+            "History is limited to retained runs. Environment values are not recorded.",
+          counts: {
+            newFailure: 0,
+            persistentFailure: 0,
+            fixed: 0,
+            retryRecovery: 0,
+            excluded: 0,
+          },
+          changes: [],
+          excluded: [],
+        };
+    return {
+      ...result,
+      current: ident(current),
+      baseline: picked ? ident(picked) : null,
+      baselines: candidates.map(ident),
+      changes: result.changes.slice(input.offset, input.offset + 100),
+      excluded: result.excluded.slice(0, 100),
+      next:
+        input.offset + 100 < result.changes.length ? input.offset + 100 : null,
+    };
   });
   server.handle(batches, async (input, { paseo }) => {
     const { listBatches, batchView } = await import("./server/batch.mjs");
