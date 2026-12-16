@@ -48,3 +48,12 @@ A failed, interrupted, empty, or error run is not successful verification. Check
 Paseo app and daemon compatibility: `>=0.20.0 <0.22.0` (0.20.x/0.21.x only). Older release lines are unsupported. Compatibility updates maintain the latest two stable minor lines while Paseo is 0.x, then the latest two major lines from 1.0.
 
 If Paseo asks Allow plugin in this app?, choose Allow for Unit Test Pulse. App permission can be managed in Settings → Plugins → Unit Test Pulse. Host status `running` does not imply this app permission has been granted.
+
+
+## Explicit batches across commands
+
+Before running a selected set of suite files separately, write a JSON plan outside the monitored source: `{"name":"Selected suites","projectTotal":500,"suites":[{"id":"cart","file":"tests/cart.test.ts"}]}`. Paths resolve from the project. Each planned file and ID must be unique. `projectTotal` is optional; omit it if unknown. Use `"totalKnown":false` for an explicitly incomplete plan; the panel then shows an unknown denominator. Never invent a total from timing or agent intent.
+
+Register with `unit-test-pulse batch-create --project PATH --workspace WORKSPACE --plan-file PLAN.json`, retain the returned batch ID, then add `--batch-id ID --batch-suite SUITE_ID` before `--` on every participating `run` command. Pass the original native file selector after `--` so that command actually runs the intended file. Adapters keep their original native arguments and exit codes. Repeat the same suite ID for retries; use a different batch ID for unrelated work. Existing unbatched/watch commands remain supported.
+
+`batch-show --project PATH --workspace WORKSPACE --batch-id ID` reads progress. `batch-cancel` with those options marks remaining planned work not-run and rejects new batch attempts; it does not kill a runner. Stop the runner through its owning process before cancelling the plan if necessary. Idle gaps remain waiting; incomplete or missing telemetry never counts as a successful suite. The panel links each captured attempt to its original run, where source and logs remain available. Retention-expired results are incomplete, not queued or passed.

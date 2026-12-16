@@ -169,6 +169,7 @@ async function render(t, run = fixture()) {
     "../shared/rpc": contracts,
     "./ui": ui,
     "./file-group": { FileGroup },
+    "./batch-progress": { BatchProgress: () => null },
     "./setup": { AgentSetup: () => null },
     "./run-summary": { RunSummary: () => null },
     "./detail-modal": { DetailModal: () => null },

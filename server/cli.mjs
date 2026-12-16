@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+import {
+  createBatch,
+  associateBatch,
+  batchView,
+  cancelBatch,
+  recordBatchAttempt,
+} from "./batch.mjs";
+import { readJson } from "./store.mjs";
 import { fork } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -14,7 +22,7 @@ import {
   logWriter,
   prune,
 } from "./store.mjs";
-const help = `Unit Test Pulse\n\n  doctor --project PATH\n  run --project PATH [--workspace PATH] [--runner vitest|jest|mocha|bun|jasmine|node] [--watch] -- RUNNER_ARGUMENTS\n  list --project PATH\n  show --project PATH --run-id ID\n  logs --project PATH --run-id ID [--test-id ID] [--file-id ID] [--cursor N] [--search TEXT]\n\nUse --state-dir PATH before -- to override local state. Runner arguments after -- retain their native meaning; use helper --watch to enable watching.\n`;
+const help = `Unit Test Pulse\n\n  batch-create --project PATH --plan-file JSON\n  batch-show --project PATH --batch-id ID\n  batch-cancel --project PATH --batch-id ID\n  doctor --project PATH\n  run --project PATH [--workspace PATH] [--runner vitest|jest|mocha|bun|jasmine|node] [--watch] [--batch-id ID --batch-suite ID] -- RUNNER_ARGUMENTS\n  list --project PATH\n  show --project PATH --run-id ID\n  logs --project PATH --run-id ID [--test-id ID] [--file-id ID] [--cursor N] [--search TEXT]\n\nUse --state-dir PATH before -- to override local state. Runner arguments after -- retain their native meaning; use helper --watch to enable watching.\n`;
 function parse(args) {
   const split = args.indexOf("--"),
     before = split < 0 ? args : args.slice(0, split),
@@ -22,6 +30,9 @@ function parse(args) {
   const [command = "help", ...tokens] = before,
     options = {};
   const values = new Set([
+    "plan-file",
+    "batch-id",
+    "batch-suite",
     "project",
     "workspace",
     "runner",
@@ -54,6 +65,29 @@ export async function main(args = process.argv.slice(2)) {
   if (options["state-dir"])
     process.env.UNIT_TEST_PULSE_STATE_DIR = resolve(options["state-dir"]);
   const projectRoot = realpathSync(resolve(options.project || process.cwd()));
+  if (command === "batch-create") {
+    if (!options["plan-file"]) throw new Error("Provide --plan-file JSON.");
+    console.log(
+      JSON.stringify(
+        createBatch(
+          readJson(resolve(options["plan-file"])),
+          projectRoot,
+          realpathSync(resolve(options.workspace || projectRoot)),
+        ),
+        null,
+        2,
+      ),
+    );
+    return 0;
+  }
+  if (["batch-show", "batch-cancel"].includes(command)) {
+    const workspace = realpathSync(resolve(options.workspace || projectRoot));
+    if (command === "batch-cancel") cancelBatch(options["batch-id"], workspace);
+    console.log(
+      JSON.stringify(batchView(options["batch-id"], workspace), null, 2),
+    );
+    return 0;
+  }
   if (command === "doctor") {
     console.log(
       JSON.stringify(
@@ -137,6 +171,16 @@ export async function main(args = process.argv.slice(2)) {
   const workspaceRoot = realpathSync(resolve(options.workspace || projectRoot));
   if (!inside(workspaceRoot, projectRoot))
     throw new Error("The test project must be inside the selected workspace.");
+  if (Boolean(options["batch-id"]) !== Boolean(options["batch-suite"]))
+    throw new Error("Use --batch-id and --batch-suite together.");
+  const batch = options["batch-id"]
+    ? associateBatch(
+        options["batch-id"],
+        options["batch-suite"],
+        projectRoot,
+        workspaceRoot,
+      )
+    : undefined;
   const sessionId = randomBytes(16).toString("hex");
   let state,
     writeLog,
@@ -169,6 +213,10 @@ export async function main(args = process.argv.slice(2)) {
       mode: options.watch ? "watch" : "run",
       ownerPid: process.pid,
     });
+    if (batch) {
+      state.batch = batch;
+      recordBatchAttempt(batch, state, root);
+    }
     writeLog = logWriter(state.id, root, (message) => {
       if (!state.notices.some((n) => n.startsWith(message.split(";")[0])))
         reduce(state, { type: "notice", message });
