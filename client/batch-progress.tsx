@@ -1,3 +1,4 @@
+import { ReportControls } from "./report-controls";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
@@ -9,11 +10,15 @@ export function BatchProgress({
   hostId,
   colors,
   onRun,
+  onExecution,
+  onSaved,
 }: {
   workspaceId: string;
   hostId: string;
   colors: Colors;
   onRun(id: string): void;
+  onExecution(runId: string, testId?: string): void;
+  onSaved(path: string): void;
 }) {
   const read = useRpc(batches),
     [batchId, setBatchId] = useState<string>(),
@@ -91,6 +96,15 @@ export function BatchProgress({
             ))
           : null}
       </View>
+      <ReportControls
+        key={`batch-report:${b.id}`}
+        workspaceId={workspaceId}
+        hostId={hostId}
+        batchId={b.id}
+        colors={colors}
+        onExecution={onExecution}
+        onSaved={onSaved}
+      />
       {expanded
         ? b.suites.map((s) => (
             <View

@@ -24,6 +24,7 @@ export function RerunControls({
   onRun,
   onPin,
   initialJobId,
+  onTargetConsumed,
 }: {
   runId: string;
   workspaceId: string;
@@ -33,6 +34,7 @@ export function RerunControls({
   onRun(id: string): void;
   onPin?(): void;
   initialJobId?: string;
+  onTargetConsumed?(): void;
 }) {
   const prepare = useRpc(rerunPrepare),
     start = useRpc(rerunStart),
@@ -47,6 +49,7 @@ export function RerunControls({
     if (target) {
       onPin?.();
       setSelection(target);
+      onTargetConsumed?.();
     }
   }, [target]);
   const preview = useQuery({

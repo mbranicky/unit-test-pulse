@@ -389,3 +389,51 @@ export const testHistory = defineRpc({
     next: z.number().nullable(),
   }),
 });
+
+const reportScope = workspace.extend({
+  batchId: z.string().optional(),
+  runId: z.string().optional(),
+  includeLogs: z.boolean().default(false),
+});
+const validReportScope = (v: { batchId?: string; runId?: string }) =>
+  Boolean(v.batchId) !== Boolean(v.runId);
+export const batchReport = defineRpc({
+  name: "report.read",
+  input: reportScope.refine(
+    validReportScope,
+    "Select exactly one batch or run.",
+  ),
+  output: z.object({
+    markdown: z.string(),
+    json: z.string(),
+    summary: z.object({
+      verification: z.string(),
+      diagnostics: z.string(),
+      suites: z.string(),
+      tests: z.string(),
+      timing: z.string(),
+    }),
+    status: z.string(),
+    scope: z.string(),
+    generatedAt: z.string(),
+    links: z.array(
+      z.object({
+        runId: z.string(),
+        testId: z.string().nullable(),
+        title: z.string(),
+        file: z.string(),
+        kind: z.string(),
+      }),
+    ),
+  }),
+});
+export const saveBatchReport = defineRpc({
+  name: "report.save",
+  input: reportScope
+    .extend({
+      format: z.enum(["markdown", "json"]),
+      folder: z.string().min(1).max(500),
+    })
+    .refine(validReportScope, "Select exactly one batch or run."),
+  output: z.object({ path: z.string(), generatedAt: z.string() }),
+});

@@ -1,3 +1,4 @@
+import { ReportControls } from "./report-controls";
 import { TestHistory } from "./test-history";
 import { ActivitySummary } from "./activity-summary";
 import { serverClock } from "../shared/activity.mjs";
@@ -52,9 +53,13 @@ export function PulsePanel({
   theme,
   host,
   workspaceId,
+  onRevealExport,
   layout,
   onSettings,
-}: PluginWorkspacePanelProps & { onSettings(): void }) {
+}: PluginWorkspacePanelProps & {
+  onSettings(): void;
+  onRevealExport(path: string): void;
+}) {
   const colors = theme.colors,
     read = useRpc(dashboard),
     report = useRpc(diagnostics),
@@ -72,8 +77,8 @@ export function PulsePanel({
     [now, setNow] = useState(Date.now()),
     [detail, setDetail] = useState<Detail | null>(null),
     [rerunTarget, setRerunTarget] = useState<{
-      testId?: string;
-      fileId?: string;
+      runId: string;
+      selection: { testId?: string; fileId?: string };
     }>();
   const [navigationTarget, setNavigationTarget] = useState<FailureTarget>(),
     [expandedFiles, setExpandedFiles] = useState<Record<string, boolean>>({});
@@ -149,8 +154,8 @@ export function PulsePanel({
     heading?: string,
     targetRunId?: string,
   ) {
-    if (!run) return;
-    const requestedRunId = targetRunId ?? run.id;
+    const requestedRunId = targetRunId ?? run?.id;
+    if (!requestedRunId) return;
     const request = ++detailRequest.current;
     setDetail({
       title: heading ?? (testId ? "Test details" : "Details"),
@@ -184,12 +189,13 @@ export function PulsePanel({
         setDetail({ title: "Details unavailable", text: String(error) });
     }
   }
-  async function preview(file: string) {
-    if (!run) return;
+  async function preview(file: string, targetRunId?: string) {
+    const requestedRunId = targetRunId ?? run?.id;
+    if (!requestedRunId) return;
     const request = ++detailRequest.current;
     setDetail({ title: basename(file), text: "Reading current source…" });
     try {
-      const result = await source({ workspaceId, runId: run.id, file });
+      const result = await source({ workspaceId, runId: requestedRunId, file });
       if (request !== detailRequest.current) return;
       setDetail({ title: basename(file), source: result });
     } catch (error) {
@@ -197,6 +203,16 @@ export function PulsePanel({
         setDetail({ title: "Source unavailable", text: String(error) });
     }
   }
+  const openReportExecution = (id: string, testId?: string) => {
+    setSelected(id);
+    setOffset(0);
+    setFileId(undefined);
+    setSearch("");
+    setFilter("all");
+    setNavigationTarget(undefined);
+    void details(testId, undefined, undefined, id);
+  };
+  const revealExport = onRevealExport;
   const files = run?.files || [];
   const pageSize = viewedFileId ? TEST_PAGE_SIZE : FILE_PAGE_SIZE;
   return (
@@ -347,6 +363,8 @@ export function PulsePanel({
           workspaceId={workspaceId}
           hostId={host.id}
           colors={colors}
+          onExecution={openReportExecution}
+          onSaved={revealExport}
           onRun={(id) => {
             setSelected(id);
             setOffset(0);
@@ -412,7 +430,12 @@ export function PulsePanel({
               workspaceId={workspaceId}
               hostId={host.id}
               colors={colors}
-              target={rerunTarget}
+              target={
+                rerunTarget?.runId === run.id
+                  ? rerunTarget.selection
+                  : undefined
+              }
+              onTargetConsumed={() => setRerunTarget(undefined)}
               initialJobId={
                 !run.endedAt && live(run) && run.rerunJob
                   ? run.rerunJob
@@ -420,6 +443,7 @@ export function PulsePanel({
               }
               onPin={() => setSelected((previous) => previous ?? run.id)}
               onRun={(id) => {
+                setRerunTarget(undefined);
                 setSelected(id);
                 setFilter("all");
                 setSearch("");
@@ -483,6 +507,15 @@ export function PulsePanel({
                 }}
               />
             </View>
+            <ReportControls
+              key={`run-report:${run.id}`}
+              workspaceId={workspaceId}
+              hostId={host.id}
+              runId={run.id}
+              colors={colors}
+              onExecution={openReportExecution}
+              onSaved={revealExport}
+            />
             <Divider colors={colors} />
             <View style={{ gap: 10 }}>
               <View
@@ -765,7 +798,7 @@ export function PulsePanel({
                       icon="FileCode"
                       colors={colors}
                       onPress={() => {
-                        void preview(detail.sourceFile!);
+                        void preview(detail.sourceFile!, detail.runId);
                       }}
                     />
                   </View>
@@ -783,7 +816,13 @@ export function PulsePanel({
                 }
                 colors={colors}
                 onPress={() => {
-                  setRerunTarget(detail.selection);
+                  const sourceId = detail.runId ?? run?.id;
+                  if (!sourceId || !detail.selection) return;
+                  setSelected(sourceId);
+                  setRerunTarget({
+                    runId: sourceId,
+                    selection: detail.selection,
+                  });
                   setDetail(null);
                 }}
               />

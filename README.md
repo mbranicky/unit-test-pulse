@@ -6,6 +6,8 @@ Follow JavaScript and TypeScript unit tests in Paseo while an agent works. Inspe
 
 Version **1.1.6** monitors Vitest, Jest, Mocha, Bun, Jasmine, and Node.js built-in tests. See the [release notes](RELEASE_NOTES.md#116) for changes and the compatibility table below for tested versions.
 
+The next minor release is in development: category badges, selected batches, run comparison, reviewed reruns, failure navigation, active timing, test history and report exports. See the [visual feature preview](https://github.com/mbranicky/unit-test-pulse/blob/main/NEXT_RELEASE.md) for a screenshot and behavior notes for each feature. These changes await release approval.
+
 <p>
   <img src="assets/running.png" width="360" alt="Unit Test Pulse showing completed outcomes and a test still running in the storefront example">
   <img src="assets/failure.png" width="360" alt="Completed storefront run with the welcome-discount assertion failure expanded, plus passed, flaky, skipped and todo results">
