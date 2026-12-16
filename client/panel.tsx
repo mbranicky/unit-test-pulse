@@ -1,3 +1,4 @@
+import { RunComparison } from "./run-comparison";
 import { BatchProgress } from "./batch-progress";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -308,6 +309,22 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
+            <RunComparison
+              key={run.id}
+              workspaceId={workspaceId}
+              hostId={host.id}
+              runId={run.id}
+              colors={colors}
+              onTest={(id) => {
+                void details(id);
+              }}
+              onLogs={(id) =>
+                setDetail({
+                  title: "Test logs",
+                  logs: { runId: run.id, testId: id },
+                })
+              }
+            />
             {run.notices.map((n, i) => (
               <Text
                 key={i}
