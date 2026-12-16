@@ -162,8 +162,9 @@ async function render(t, run = fixture()) {
     );
     return contracts.dashboard.output.parse(result);
   };
-  const failureRpc = async (input) =>
-    contracts.failures.output.parse(
+  const failureRpc = async (input) => {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    return contracts.failures.output.parse(
       await handlers.get(contracts.failures)(
         contracts.failures.input.parse(input),
         {
@@ -177,6 +178,7 @@ async function render(t, run = fixture()) {
         },
       ),
     );
+  };
   const { FailureNavigator } = load("../client/failure-navigator.tsx", {
     "react-native": native,
     "@getpaseo/plugin/client": { useRpc: () => failureRpc },
@@ -288,8 +290,16 @@ async function render(t, run = fixture()) {
     files: () =>
       renderer.root.findAllByType(FileGroup).map((n) => n.props.file.id),
     async click(label) {
+      await settle(
+        () => buttons(label).length > 0 && queryClient.isFetching() === 0,
+      );
       const button = buttons(label)[0];
       assert.ok(button, `Missing button ${label}`);
+      assert.notEqual(
+        button.props.disabled,
+        true,
+        `Button is disabled: ${label}`,
+      );
       await act(async () => {
         button.props.onPress({ stopPropagation() {} });
       });
