@@ -100,3 +100,14 @@ test("fingerprints react to explicit config contents without storing arguments o
   assert.ok(!JSON.stringify(a).includes("PRIVATE_VALUE"));
   assert.ok(!JSON.stringify(a).includes("--token"));
 });
+
+test("unavailable context metadata is nonfatal and never exposes raw input", () => {
+  const result = captureContext(
+    "/missing-project",
+    "node",
+    null,
+    "SECRET_VALUE",
+  );
+  assert.equal(result.fingerprint, null);
+  assert.doesNotMatch(JSON.stringify(result), /SECRET_VALUE/);
+});

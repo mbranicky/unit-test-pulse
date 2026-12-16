@@ -46,6 +46,10 @@ export const runSchema = z.object({
       commit: z.string().nullable(),
       dirty: z.boolean().nullable(),
       notice: z.string(),
+      verified: z.boolean().optional(),
+      endCommit: z.string().nullable().optional(),
+      endDirty: z.boolean().nullable().optional(),
+      endFingerprint: z.string().nullable().optional(),
     })
     .optional(),
   rerunOf: z.string().nullable().optional(),
@@ -345,4 +349,43 @@ export const failures = defineRpc({
     search: z.string().max(500).default(""),
   }),
   output: z.object({ targets: z.array(failureTarget) }),
+});
+
+export const testHistory = defineRpc({
+  name: "history.read",
+  input: identity.extend({
+    testId: z.string(),
+    offset: z.number().int().min(0).default(0),
+  }),
+  output: z.object({
+    reason: z.string().nullable(),
+    notice: z.string(),
+    currentStatus: z.string(),
+    cohorts: z.array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        known: z.boolean(),
+        total: z.number(),
+        cleanPass: z.number(),
+        retryPass: z.number(),
+        failed: z.number(),
+        intermittent: z.boolean(),
+      }),
+    ),
+    executions: z.array(
+      z.object({
+        runId: z.string(),
+        testId: z.string(),
+        startedAt: z.string(),
+        cohort: z.string(),
+        kind: z.string(),
+        retry: z.number(),
+        diagnostic: z.string().nullable(),
+      }),
+    ),
+    excluded: z.array(z.object({ runId: z.string(), reason: z.string() })),
+    excludedCount: z.number(),
+    next: z.number().nullable(),
+  }),
 });

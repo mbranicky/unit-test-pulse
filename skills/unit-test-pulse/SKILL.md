@@ -69,3 +69,7 @@ For an explicitly authorized manual rerun, helper `run --rerun-of SOURCE_RUN_ID`
 ## Active run timing
 
 The panel shows observed suite elapsed time and the last captured test/file progress. After 90 seconds without progress, inspect captured logs/source before deciding how to proceed. Ordinary output does not reset that timer; quiet alone does not mean hung or failed. Watch-mode idle periods and unavailable connections are separate states. Cancel only work owned by the plugin or the process you launched; never infer a PID from timestamps.
+
+## Comparable execution history
+
+Test details can show retained history with clean-pass/retry-pass/failure counts per execution. Keep command/configuration and test identities scoped. Known clean revision cohorts remain separate; a fix across commits is not evidence of flakiness. Dirty/unknown/changed revisions and ambiguous duplicate identities do not establish same-revision intermittent behavior. Retention and excluded/incomplete captures limit what the history can prove; preserve the current run's actual status.

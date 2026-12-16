@@ -7,6 +7,7 @@ import {
   rerunStatus,
   rerunCancel,
   comparison,
+  testHistory,
   batches,
   FILE_PAGE_SIZE,
   TEST_PAGE_SIZE,
@@ -94,6 +95,43 @@ export default function contribute(server: PluginServerContext) {
       await directory(paseo, input.workspaceId),
     ),
   );
+  server.handle(testHistory, async (input, { paseo }) => {
+    const { testHistory: build } = await import("./server/history.mjs"),
+      workspace = await directory(paseo, input.workspaceId),
+      current = readRun(input.runId, workspace),
+      history = listRuns(workspace);
+    const candidates = history.runs.filter(
+        (r: any) => r.id === current.id || r.startedAt <= current.startedAt,
+      ),
+      runs: any[] = [],
+      unavailable: any[] = [];
+    for (const r of candidates) {
+      if (r.projectRoot !== current.projectRoot) continue;
+      try {
+        runs.push(readRun(r.id, workspace));
+      } catch {
+        unavailable.push({
+          runId: r.id,
+          reason: "Retained result unavailable or expired during reading.",
+        });
+      }
+    }
+    const result = build(current, input.testId, runs),
+      excluded = [...result.excluded, ...unavailable];
+    return {
+      ...result,
+      notice:
+        result.notice +
+        (history.notices.length
+          ? " Some saved history could not be read."
+          : ""),
+      executions: result.executions.slice(input.offset, input.offset + 20),
+      excluded: excluded.slice(0, 100),
+      excludedCount: excluded.length,
+      next:
+        input.offset + 20 < result.executions.length ? input.offset + 20 : null,
+    };
+  });
   server.handle(comparison, async (input, { paseo }) => {
     const { compareRuns, contextCompatibility } =
       await import("./server/compare.mjs");

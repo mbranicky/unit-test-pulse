@@ -4,7 +4,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 // Metadata contains no raw arguments or environment values. This describes captured
 // command/configuration scope, not an assertion that the whole environment matches.
-export function captureContext(
+function buildContext(
   project,
   runner,
   args,
@@ -81,4 +81,19 @@ export function captureContext(
     notice:
       "Captured command/configuration scope only; environment values are not recorded.",
   };
+}
+
+// Metadata is best-effort: a changing/unreadable config must not change native exit behavior.
+export function captureContext(...args) {
+  try {
+    return buildContext(...args);
+  } catch {
+    return {
+      fingerprint: null,
+      branch: null,
+      commit: null,
+      dirty: null,
+      notice: "Configuration context was unavailable while reading.",
+    };
+  }
 }
