@@ -60,3 +60,20 @@ test("Node and duplicate full titles require an explicit entire-file alternative
     assert.ok(!p.commands[0].pattern);
   }
 });
+
+test("shared replay context distinguishes historical captures, unsupported native options and captured commands", async () => {
+  const { replayContext } = await import("./replay.mjs");
+  const legacy = replayContext({});
+  assert.equal(legacy.available, false);
+  assert.match(legacy.reason, /current helper/);
+  assert.deepEqual(replayContext({ replay: { available: true } }), {
+    available: true,
+    reason: null,
+  });
+  assert.equal(
+    replayContext({
+      replay: { available: false, reason: "Native option unavailable" },
+    }).reason,
+    "Native option unavailable",
+  );
+});

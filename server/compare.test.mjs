@@ -87,6 +87,7 @@ test("duplicate titles without declaration identity stay ambiguous, projects sta
     compareRuns(r(projects), r(projects)).counts.persistentFailure,
     1,
   );
+  assert.equal(compareRuns(r(projects), r(projects)).changes[0].project, "b");
 });
 test("fingerprints react to explicit config contents without storing arguments or secrets", (t) => {
   const root = mkdtempSync(join(tmpdir(), "pulse-context-"));

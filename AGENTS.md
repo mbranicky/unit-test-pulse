@@ -10,3 +10,5 @@
 - Run `npm run check` and real runner integration tests before delivery.
 
 - Support only the latest two stable Paseo release lines: minor lines while Paseo is 0.x, major lines from 1.0 onward. On compatibility updates, advance both manifest bounds, the minimum SDK, CI targets and current documentation together; preserve historical release records.
+
+- For every UI/design decision, apply the `unslop` skill. Use Cypress Pulse as the established reference and keep shared navigation, layout, and interaction patterns aligned.

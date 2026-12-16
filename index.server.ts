@@ -1,3 +1,5 @@
+import { relative } from "node:path";
+import { replayContext } from "./server/replay.mjs";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import {
   dashboard,
@@ -141,7 +143,11 @@ export default function contribute(server: PluginServerContext) {
       current = readRun(input.runId, workspace),
       { runs } = listRuns(workspace);
     const candidates = runs.filter(
-      (r: any) => r.id !== current.id && r.startedAt < current.startedAt,
+      (r: any) =>
+        r.id !== current.id &&
+        r.startedAt < current.startedAt &&
+        r.projectRoot === current.projectRoot &&
+        r.runner === current.runner,
     );
     const picked = input.baselineId
       ? candidates.find((r: any) => r.id === input.baselineId)
@@ -152,15 +158,36 @@ export default function contribute(server: PluginServerContext) {
             r.totalComplete &&
             !r.signal,
         );
-    const ident = (r: any) => ({
+    const ident = (r: any, full = false) => ({
       id: r.id,
       startedAt: r.startedAt,
       branch: r.context?.branch ?? null,
       commit: r.context?.commit ?? null,
       dirty: r.context?.dirty ?? null,
+      status: r.status,
+      runner: r.runner,
+      runnerVersion: r.runnerVersion,
+      mode: r.mode,
+      files: [
+        ...new Set<string>(
+          (full
+            ? r.files
+            : (r.comparisonFiles || []).map((file: string) => ({ file }))
+          ).map(
+            (f: { file: string; project?: string }) =>
+              `${relative(r.projectRoot, f.file).replace(/\\/g, "/")}${f.project ? " · " + f.project : ""}`,
+          ),
+        ),
+      ],
+      filesKnown: full || Array.isArray(r.comparisonFiles),
+      passed: r.passed ?? 0,
+      failed: r.failed ?? 0,
+      flaky: r.flaky ?? 0,
+      compatible: !contextCompatibility(current, r),
     });
-    const result = picked
-      ? compareRuns(current, readRun(picked.id, workspace))
+    const baseline = picked ? readRun(picked.id, workspace) : null;
+    const result = baseline
+      ? compareRuns(current, baseline)
       : {
           reason: input.baselineId
             ? "The selected baseline is unavailable or not earlier than this run."
@@ -179,10 +206,24 @@ export default function contribute(server: PluginServerContext) {
         };
     return {
       ...result,
-      current: ident(current),
-      baseline: picked ? ident(picked) : null,
-      baselines: candidates.map(ident),
-      changes: result.changes.slice(input.offset, input.offset + 100),
+      current: ident(current, true),
+      baseline: baseline ? ident(baseline, true) : null,
+      baselines: candidates.map((r: any) => {
+        if (input.includeChoices && !Array.isArray(r.comparisonFiles)) {
+          try {
+            return ident(readRun(r.id, workspace), true);
+          } catch {
+            /* Retention may remove a candidate while the picker is open. */
+          }
+        }
+        return ident(r);
+      }),
+      changes: result.changes
+        .slice(input.offset, input.offset + 100)
+        .map((c) => ({
+          ...c,
+          file: relative(current.projectRoot, c.file).replace(/\\/g, "/"),
+        })),
       excluded: result.excluded.slice(0, 100),
       next:
         input.offset + 100 < result.changes.length ? input.offset + 100 : null,
@@ -284,6 +325,7 @@ export default function contribute(server: PluginServerContext) {
         const run = brief.id === selected?.id ? selected : brief;
         return {
           ...run,
+          rerunContext: replayContext(run),
           errors: run.errors.map(briefError),
           files:
             run === selected

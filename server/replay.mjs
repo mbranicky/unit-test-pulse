@@ -234,3 +234,13 @@ export function rerunSelection(
   });
   return { reason: null, requiresFileFallback: false, commands };
 }
+
+export function replayContext(run) {
+  return {
+    available: Boolean(run.replay?.available),
+    reason: run.replay?.available
+      ? null
+      : run.replay?.reason ||
+        "This saved run has no captured command context. Capture a new run with the current helper to record it.",
+  };
+}

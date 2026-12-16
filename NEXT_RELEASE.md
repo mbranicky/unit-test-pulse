@@ -76,6 +76,14 @@ The top-right toolbar now matches Cypress Pulse: Compare, Run details, Settings,
 
 ![Consolidated run details](docs/features/DEV-76-run-details.png)
 
+## Comparison and rerun refinement — DEV-77
+
+Comparison now follows Cypress Pulse with identifiable Earlier/Current cards and source-specific details. Historical captures without replay context show one explanation; available reruns show only relevant categories. All and zero-count categories have no badges.
+
+[Behavior and checks](docs/features/DEV-77.md)
+
+![Comparison cards](docs/features/DEV-77-comparison.png)
+
 ## Validation and release boundary
 
 Each feature has its own PR, local typecheck/unit and real-runner/component tests, package checks and Node 22/24 CI. Adapter coverage includes Vitest 4/5, Jest, Mocha 11/12, Bun, Jasmine 6/7 and Node built-in tests. Private desktop checks cover the actual actions and each screenshot; targeted compact/dark checks supplement desktop previews. Windows validation was not performed in this development batch.

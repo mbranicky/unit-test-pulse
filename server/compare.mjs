@@ -116,6 +116,9 @@ export function compareRuns(current, baseline) {
         titlePath: a.titlePath,
         runId: current.id,
         baselineTestId: b.id,
+        project: a.project || "",
+        currentStatus: a.status,
+        baselineStatus: b.status,
       });
   }
   const counts = {
