@@ -372,6 +372,8 @@ export function PulsePanel({
                               : value[0].toUpperCase() + value.slice(1)
                           }
                           colors={colors}
+                          badge={query.data?.categoryCounts[value]}
+                          badgeNotice={query.data?.categoryCounts.complete ? undefined : "captured so far; collection incomplete"}
                           selected={filter === value}
                           onPress={() => setFilter(value)}
                         />
@@ -380,6 +382,11 @@ export function PulsePanel({
                   </ScrollView>
                 </View>
               </View>
+              {query.data && !query.data.categoryCounts.complete ? (
+                <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
+                  * Captured so far · collection incomplete
+                </Text>
+              ) : null}
               <TextInput
                 accessibilityLabel="Search tests and files"
                 placeholder="Search tests and files"

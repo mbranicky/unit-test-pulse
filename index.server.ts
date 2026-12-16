@@ -48,21 +48,24 @@ export default function contribute(server: PluginServerContext) {
     const { runs, notices } = listRuns(workspace);
     const picked = runs.find((run: any) => run.id === input.runId) || runs[0];
     const selected = picked ? readRun(picked.id, workspace) : undefined;
-    const matching =
-      selected?.tests
-        .filter(
-          (t: any) =>
-            (!input.fileId || t.fileId === input.fileId) &&
-            (input.filter === "all" ||
-              (input.filter === "failed"
-                ? t.status === "failed"
-                : input.filter === "flaky"
-                  ? t.status === "passed" && t.retry > 0
-                  : ["skipped", "todo"].includes(t.status))) &&
-            `${t.file} ${t.titlePath.join(" ")}`
-              .toLowerCase()
-              .includes(input.search.toLowerCase()),
-        )
+    // Aggregate the complete scoped collection before category filtering or paging.
+    const scoped = (selected?.tests || []).filter((t: any) =>
+      (!input.fileId || t.fileId === input.fileId) &&
+      `${t.file} ${t.project} ${t.titlePath.join(" ")}`.toLowerCase()
+        .includes(input.search.toLowerCase()),
+    );
+    const categoryCounts = {
+      all: scoped.length,
+      failed: scoped.filter((t: any) => t.status === "failed").length,
+      flaky: scoped.filter((t: any) => t.status === "passed" && t.retry > 0).length,
+      skipped: scoped.filter((t: any) => ["skipped", "todo"].includes(t.status)).length,
+      complete: Boolean(selected?.totalComplete),
+    };
+    const matching = scoped.filter((t: any) =>
+      input.filter === "all" || (input.filter === "failed" ? t.status === "failed" :
+        input.filter === "flaky" ? t.status === "passed" && t.retry > 0 :
+        ["skipped", "todo"].includes(t.status)),
+    )
         .sort(
           (a: any, b: any) =>
             (({ running: 0, failed: 1, queued: 2 })[a.status as string] ?? 3) -
@@ -126,6 +129,7 @@ export default function contribute(server: PluginServerContext) {
         };
       }),
       selectedId: selected?.id || null,
+      categoryCounts,
       matching: matching.length,
       matchingFiles: matchingFiles.length,
       next:

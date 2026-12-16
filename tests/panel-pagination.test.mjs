@@ -215,7 +215,7 @@ async function render(t, run = fixture()) {
   const buttons = (label) =>
     renderer.root
       .findAllByType("Pressable")
-      .filter((n) => n.props.accessibilityLabel === label);
+      .filter((n) => n.props.accessibilityLabel === label || n.props.accessibilityLabel?.startsWith(`${label}, `));
   return {
     state,
     requests,
@@ -452,4 +452,47 @@ test("zero-test import failures are paged as files and remain reachable", async 
   assert.equal(h.files().length, 11);
   assert.equal(h.files()[0], "file-50");
   assert.equal(h.buttons("Next").length, 0);
+});
+
+
+test("category badges cover all pages, retries and scoped search before filtering", async (t) => {
+  const run = fixture(425);
+  for (const [i, status, retry] of [[401,"failed",0],[402,"passed",2],[403,"skipped",0],[404,"todo",0]]) {
+    Object.assign(run.tests[i], { status, retry });
+    run.files[i].status = status;
+    run.files[i].failed = status === "failed" ? 1 : 0;
+  }
+  const h = await render(t, run);
+  const labels = () => h.renderer.root.findAllByType("Pressable").map(n => n.props.accessibilityLabel);
+  for (const label of ["All, 425 tests", "Failed, 1 tests", "Flaky, 1 tests", "Skipped / Todo, 2 tests"]) assert.ok(labels().includes(label), label);
+  await h.click("Failed");
+  assert.deepEqual(h.files(), ["file-401"]);
+  assert.ok(labels().includes("All, 425 tests"));
+  await h.click("Flaky");
+  assert.deepEqual(h.files(), ["file-402"]);
+  await h.click("Skipped / Todo");
+  assert.deepEqual(h.files(), ["file-403", "file-404"]);
+  await h.click("All");
+  const input = h.renderer.root.findByType("TextInput");
+  await act(async () => input.props.onChangeText("case-402"));
+  await h.settle(() => h.queryClient.isFetching() === 0 && labels().includes("All, 1 tests"));
+  assert.equal(h.renderer.root.findByType("TextInput"), input);
+  assert.ok(labels().includes("Failed, 0 tests"));
+  assert.ok(labels().includes("Flaky, 1 tests"));
+});
+
+test("live badges refresh without navigation resets and mark incomplete collection", async (t) => {
+  const run = fixture(51);run.totalComplete = false;run.endedAt = null;run.status = "running";
+  const h = await render(t, run);
+  await h.click("Next");
+  run.tests.push({...run.tests[0], id:"late", status:"failed"});
+  await act(async () => { await h.queryClient.invalidateQueries(); });
+  await h.settle();
+  assert.equal(h.footer(), "51 matching files · page 2");
+  assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All, 52 tests, captured so far; collection incomplete");
+  assert.equal(h.buttons("Failed")[0].props.accessibilityLabel, "Failed, 1 tests, captured so far; collection incomplete");
+  run.totalComplete = true;
+  await act(async () => { await h.queryClient.invalidateQueries(); });
+  await h.settle();
+  assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All, 52 tests");
 });
