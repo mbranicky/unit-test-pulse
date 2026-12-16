@@ -26,6 +26,8 @@ export const testSchema = z.object({
     .optional(),
 });
 const fileSchema = z.object({
+  observedStartedAt: z.string().nullable().optional(),
+  observedEndedAt: z.string().nullable().optional(),
   id: z.string(),
   file: z.string(),
   project: z.string(),
@@ -47,6 +49,8 @@ export const runSchema = z.object({
     })
     .optional(),
   rerunOf: z.string().nullable().optional(),
+  lastProgressAt: z.string().nullable().optional(),
+  rerunJob: z.string().nullable().optional(),
   schemaVersion: z.literal(1),
   id: z.string(),
   sessionId: z.string(),
@@ -101,6 +105,8 @@ export const dashboard = defineRpc({
   output: z.object({
     runs: z.array(runSchema),
     selectedId: z.string().nullable(),
+    serverNow: z.string(),
+    activeFiles: z.array(fileSchema),
     categoryCounts: z.object({
       all: z.number(),
       failed: z.number(),

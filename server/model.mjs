@@ -16,6 +16,7 @@ export function createState(info) {
     errors: [],
     notices: [],
     totalComplete: false,
+    lastProgressAt: null,
     exitCode: null,
     signal: null,
   };
@@ -31,6 +32,7 @@ export function reduce(state, event) {
   state.updatedAt = new Date().toISOString();
   if (event.type === "start") {
     state.status = "running";
+    state.lastProgressAt = state.updatedAt;
     for (const file of event.files || [])
       state.files.set(file.id, {
         ...file,
@@ -44,10 +46,38 @@ export function reduce(state, event) {
       errors: [],
       duration: null,
     };
-    state.files.set(event.file.id, { ...old, ...event.file });
+    const next = { ...old, ...event.file };
+    if (
+      !state.files.has(event.file.id) ||
+      old.status !== next.status ||
+      old.duration !== next.duration ||
+      old.errors?.length !== next.errors?.length
+    )
+      state.lastProgressAt = state.updatedAt;
+    if (next.status === "running") {
+      if (!next.observedStartedAt) next.observedStartedAt = state.updatedAt;
+      next.observedEndedAt = null;
+    }
+    if (
+      ["passed", "failed", "skipped", "error", "cancelled"].includes(
+        next.status,
+      ) &&
+      (old.status !== next.status || !next.observedEndedAt)
+    )
+      next.observedEndedAt = state.updatedAt;
+    state.files.set(event.file.id, next);
   }
   if (event.type === "test") {
     const old = state.tests.get(event.test.id);
+    if (
+      !old ||
+      ["status", "retry", "duration"].some(
+        (k) => (event.test[k] ?? old[k]) !== old[k],
+      ) ||
+      (event.test.errors?.length !== undefined &&
+        event.test.errors.length !== old.errors?.length)
+    )
+      state.lastProgressAt = state.updatedAt;
     state.tests.set(event.test.id, {
       errors: [],
       retry: 0,
@@ -57,17 +87,29 @@ export function reduce(state, event) {
     });
   }
   if (event.type === "error") {
+    if (
+      !state.errors.some(
+        (e) => JSON.stringify(e) === JSON.stringify(event.error),
+      )
+    )
+      state.lastProgressAt = state.updatedAt;
     state.errors.push(event.error);
     if (state.endedAt) state.status = "error";
   }
   if (event.type === "notice" && !state.notices.includes(event.message))
     state.notices.push(event.message);
   if (event.type === "end") {
+    state.lastProgressAt = state.updatedAt;
     state.totalComplete =
       event.complete !== false &&
       [...state.files.values()].every(
         (f) => !["queued", "running"].includes(f.status),
       );
+    for (const file of state.files.values())
+      if (["queued", "running"].includes(file.status)) {
+        file.status = event.interrupted ? "cancelled" : "incomplete";
+        file.observedEndedAt = state.updatedAt;
+      }
     state.watching = Boolean(event.watching);
     for (const test of state.tests.values())
       if (!terminal.has(test.status)) test.status = "cancelled";

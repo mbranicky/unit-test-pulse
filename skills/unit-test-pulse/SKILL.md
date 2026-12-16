@@ -65,3 +65,7 @@ The panel can review and launch failed/flaky selections, or a specific test/file
 Reruns use the current daemon environment and current configuration files; environment secrets are never persisted. Supported original Node startup options, runner configuration, loaders/preloads and reporters are retained. The source result remains intact and each new run links to its immediate source. Cancelling a rerun stops only plugin-owned work. A completed execution with nonzero native exits means failures were captured, not that tests passed.
 
 For an explicitly authorized manual rerun, helper `run --rerun-of SOURCE_RUN_ID` links the result to its source. Preserve the project's actual startup/configuration and native selectors. Do not copy batch membership onto a targeted rerun: a partial result must not replace the original batch's complete suite result.
+
+## Active run timing
+
+The panel shows observed suite elapsed time and the last captured test/file progress. After 90 seconds without progress, inspect captured logs/source before deciding how to proceed. Ordinary output does not reset that timer; quiet alone does not mean hung or failed. Watch-mode idle periods and unavailable connections are separate states. Cancel only work owned by the plugin or the process you launched; never infer a PID from timestamps.

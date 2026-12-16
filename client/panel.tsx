@@ -1,3 +1,5 @@
+import { ActivitySummary } from "./activity-summary";
+import { serverClock } from "../shared/activity.mjs";
 import { FailureNavigator } from "./failure-navigator";
 import type { FailureTarget } from "../shared/rpc";
 import { RerunControls } from "./rerun-controls";
@@ -351,6 +353,14 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
+            <ActivitySummary
+              key={`activity:${run.id}`}
+              run={{ ...run, files: data?.activeFiles ?? run.files }}
+              now={serverClock(now, data?.serverNow, query.dataUpdatedAt)}
+              connected={!query.isError}
+              colors={colors}
+            />
+
             <FailureNavigator
               key={`failures:${run.id}:${search}:${fileId || ""}`}
               workspaceId={workspaceId}
@@ -398,6 +408,11 @@ export function PulsePanel({
               hostId={host.id}
               colors={colors}
               target={rerunTarget}
+              initialJobId={
+                !run.endedAt && live(run) && run.rerunJob
+                  ? run.rerunJob
+                  : undefined
+              }
               onPin={() => setSelected((previous) => previous ?? run.id)}
               onRun={(id) => {
                 setSelected(id);

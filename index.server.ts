@@ -254,6 +254,10 @@ export default function contribute(server: PluginServerContext) {
         };
       }),
       selectedId: selected?.id || null,
+      serverNow: new Date().toISOString(),
+      activeFiles: (selected?.files || [])
+        .filter((f: any) => f.status === "running")
+        .map((f: any) => ({ ...f, errors: f.errors.map(briefError) })),
       categoryCounts,
       matching: matching.length,
       matchingFiles: matchingFiles.length,
