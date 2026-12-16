@@ -19,6 +19,14 @@ export default function contribute(client: PluginClientContext) {
       <PulsePanel
         {...props}
         onSettings={() => client.openSettings("diagnostics")}
+        onRevealExport={(path) => {
+          const layout = client.workspaceLayout(props.workspaceId);
+          layout.explorer.show();
+          layout.open(
+            { panelId: "paseo/files", params: { reveal: path } },
+            { placement: { type: "explorer" } },
+          );
+        }}
       />
     ),
   });

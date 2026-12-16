@@ -124,7 +124,7 @@ function fixture(count = 425, singleFile = false) {
   };
 }
 async function render(t, run = fixture()) {
-  const state = { runs: [run] },
+  const state = { runs: [run], exports: [] },
     requests = [],
     diagnosticRequests = [],
     handlers = new Map();
@@ -185,6 +185,9 @@ async function render(t, run = fixture()) {
     "@getpaseo/plugin/client": { useRpc: () => failureRpc },
     "../shared/rpc": contracts,
     "./ui": ui,
+    "./report-controls": {
+      ReportControls: (props) => React.createElement("ReportControls", props),
+    },
   });
   const { PulsePanel } = load("../client/panel.tsx", {
     "react-native": native,
@@ -204,6 +207,9 @@ async function render(t, run = fixture()) {
     },
     "../shared/rpc": contracts,
     "./ui": ui,
+    "./report-controls": {
+      ReportControls: (props) => React.createElement("ReportControls", props),
+    },
     "./file-group": { FileGroup },
     "./test-history": {
       TestHistory: (props) => React.createElement("TestHistory", props),
@@ -250,6 +256,7 @@ async function render(t, run = fixture()) {
           workspaceId: "workspace-1",
           layout: {},
           onSettings() {},
+          onRevealExport: (path) => state.exports.push(path),
         }),
       ),
     );
@@ -806,4 +813,18 @@ test("history links open the requested retained run diagnostics rather than the 
   );
   assert.equal(h.diagnosticRequests.at(-1).runId, older.id);
   await h.settle(() => h.requests.at(-1).runId === older.id);
+});
+
+test("run reports preserve full scope while filtering and reveal saved files only on request", async (t) => {
+  const run = fixture(60);
+  run.tests[0].status = "failed";
+  run.files[0].failed = 1;
+  const h = await render(t, run);
+  await h.click("Failed");
+  await h.settle();
+  const controls = h.renderer.root.findByType("ReportControls");
+  assert.equal(controls.props.runId, run.id);
+  assert.equal(h.state.exports.length, 0);
+  await act(async () => controls.props.onSaved("reports/batch.json"));
+  assert.deepEqual(h.state.exports, ["reports/batch.json"]);
 });

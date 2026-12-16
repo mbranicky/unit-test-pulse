@@ -68,6 +68,9 @@ test("batch panel shows23of50, inspects source runs and transitions to waiting w
     "@getpaseo/plugin/client": { useRpc: () => async () => value },
     "../shared/rpc": { batches: {} },
     "./ui": ui,
+    "./report-controls": {
+      ReportControls: (props) => React.createElement("ReportControls", props),
+    },
   });
   const q = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },

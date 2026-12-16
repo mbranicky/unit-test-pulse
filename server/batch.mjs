@@ -191,11 +191,11 @@ export function batchView(id, workspace, root = stateRoot()) {
           tests: [],
         });
     }
-  return batchProgress(
-    plan,
-    captured,
-    existsSync(join(folder(id, root), "cancelled.json")),
-  );
+  const cancellation = join(folder(id, root), "cancelled.json");
+  return {
+    ...batchProgress(plan, captured, existsSync(cancellation)),
+    cancelledAt: existsSync(cancellation) ? readJson(cancellation).at : null,
+  };
 }
 export function listBatches(workspace, root = stateRoot()) {
   const dir = join(root, "batches");

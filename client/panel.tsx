@@ -1,3 +1,4 @@
+import { ReportControls } from "./report-controls";
 import { TestHistory } from "./test-history";
 import { ActivitySummary } from "./activity-summary";
 import { serverClock } from "../shared/activity.mjs";
@@ -52,9 +53,13 @@ export function PulsePanel({
   theme,
   host,
   workspaceId,
+  onRevealExport,
   layout,
   onSettings,
-}: PluginWorkspacePanelProps & { onSettings(): void }) {
+}: PluginWorkspacePanelProps & {
+  onSettings(): void;
+  onRevealExport(path: string): void;
+}) {
   const colors = theme.colors,
     read = useRpc(dashboard),
     report = useRpc(diagnostics),
@@ -197,6 +202,16 @@ export function PulsePanel({
         setDetail({ title: "Source unavailable", text: String(error) });
     }
   }
+  const openReportExecution = (id: string, testId?: string) => {
+    setSelected(id);
+    setOffset(0);
+    setFileId(undefined);
+    setSearch("");
+    setFilter("all");
+    setNavigationTarget(undefined);
+    void details(testId, undefined, undefined, id);
+  };
+  const revealExport = onRevealExport;
   const files = run?.files || [];
   const pageSize = viewedFileId ? TEST_PAGE_SIZE : FILE_PAGE_SIZE;
   return (
@@ -347,6 +362,8 @@ export function PulsePanel({
           workspaceId={workspaceId}
           hostId={host.id}
           colors={colors}
+          onExecution={openReportExecution}
+          onSaved={revealExport}
           onRun={(id) => {
             setSelected(id);
             setOffset(0);
@@ -483,6 +500,15 @@ export function PulsePanel({
                 }}
               />
             </View>
+            <ReportControls
+              key={`run-report:${run.id}`}
+              workspaceId={workspaceId}
+              hostId={host.id}
+              runId={run.id}
+              colors={colors}
+              onExecution={openReportExecution}
+              onSaved={revealExport}
+            />
             <Divider colors={colors} />
             <View style={{ gap: 10 }}>
               <View

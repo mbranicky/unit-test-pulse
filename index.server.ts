@@ -9,6 +9,8 @@ import {
   comparison,
   testHistory,
   batches,
+  batchReport,
+  saveBatchReport,
   FILE_PAGE_SIZE,
   TEST_PAGE_SIZE,
   briefs,
@@ -185,6 +187,14 @@ export default function contribute(server: PluginServerContext) {
       next:
         input.offset + 100 < result.changes.length ? input.offset + 100 : null,
     };
+  });
+  server.handle(batchReport, async (input, { paseo }) => {
+    const { readReport } = await import("./server/batch-report.mjs");
+    return readReport(input, await directory(paseo, input.workspaceId));
+  });
+  server.handle(saveBatchReport, async (input, { paseo }) => {
+    const { saveReport } = await import("./server/batch-report.mjs");
+    return saveReport(input, await directory(paseo, input.workspaceId));
   });
   server.handle(batches, async (input, { paseo }) => {
     const { listBatches, batchView } = await import("./server/batch.mjs");

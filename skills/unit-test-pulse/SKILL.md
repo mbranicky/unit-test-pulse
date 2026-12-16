@@ -73,3 +73,9 @@ The panel shows observed suite elapsed time and the last captured test/file prog
 ## Comparable execution history
 
 Test details can show retained history with clean-pass/retry-pass/failure counts per execution. Keep command/configuration and test identities scoped. Known clean revision cohorts remain separate; a fix across commits is not evidence of flakiness. Dirty/unknown/changed revisions and ambiguous duplicate identities do not establish same-revision intermittent behavior. Retention and excluded/incomplete captures limit what the history can prove; preserve the current run's actual status.
+
+## Batch reports and handoff
+
+Review Batch report for the explicit selected plan, or Export run report for one execution. Completion and verification are separate: a completed report can still contain failures or nonzero native exits. Counts cover the full selection, use the latest suite attempt, and keep test retries separate from suite attempts. Partial, cancelled, expired or incomplete results never establish success.
+
+Copy Markdown/JSON or save a new report into an explicitly chosen workspace-relative host folder. Reveal the saved file in Files and use Paseo's Download action for a device copy. Exports never share automatically. Logs are opt-in, may contain sensitive data, and retain captured ownership/limits; concise diagnostics and output omission markers are not a complete log dump. Do not copy reports into another agent conversation or external service without authorization.

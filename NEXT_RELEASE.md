@@ -1,0 +1,73 @@
+# Next minor release preview
+
+Candidate **1.2.0**. Feature development is being reviewed through individual PRs; the published version remains **1.1.6**. Version bump, tag and publication await Marek's approval. These screenshots come from a separate Paseo 0.21.5 daemon and desktop profile using generated fixtures. The daily installation remains unchanged.
+
+## Category count badges — DEV-62
+
+All, Failed, Flaky and Skipped / Todo show full scoped counts across file pages. Retry passes count once as flaky, and partial captures show a completeness marker.
+
+[PR #19](https://github.com/mbranicky/unit-test-pulse/pull/19) · [Behavior and checks](docs/features/DEV-62.md)
+
+![Category badges](docs/features/DEV-62-category-counts.png)
+
+## Explicit multi-command batches — DEV-60
+
+Register a selected file plan and associate each independent command with its batch/suite identity. See the current suite's position, completed/queued work and the project total where known. Concurrent work, retries, cancellation and retention gaps remain distinct.
+
+[PR #20](https://github.com/mbranicky/unit-test-pulse/pull/20) · [Behavior and checks](docs/features/DEV-60.md)
+
+![Selected batch progress](docs/features/DEV-60-batch-progress.png)
+
+## Run comparison — DEV-69
+
+Compare compatible captured configurations to find new/persistent failures, clean fixes and retry recoveries. Choose a baseline and open diagnostics; ambiguous identities and incomplete captures are excluded explicitly.
+
+[PR #21](https://github.com/mbranicky/unit-test-pulse/pull/21) · [Behavior and checks](docs/features/DEV-69.md)
+
+![Run comparison](docs/features/DEV-69-run-comparison.png)
+
+## Reviewed targeted reruns — DEV-70
+
+Review failed/flaky selections or an individual test/file before launching. Preserve supported native configuration, keep source results immutable, follow parent-run links and cancel plugin-owned work. Unsupported exact selections require an explicit file fallback; unsafe replay contexts explain why they cannot launch.
+
+[PR #22](https://github.com/mbranicky/unit-test-pulse/pull/22) · [Behavior and checks](docs/features/DEV-70.md)
+
+![Targeted rerun review](docs/features/DEV-70-targeted-rerun.png)
+
+## Failure navigation — DEV-71
+
+Previous/Next failure traverse full scoped results beyond file/test pages, expand the precise target and open diagnostics. File/startup errors remain identifiable; normal browsing restores manual expansion. Late responses cannot overwrite a newer target or reopen a closed dialog.
+
+[PR #23](https://github.com/mbranicky/unit-test-pulse/pull/23) · [Behavior and checks](docs/features/DEV-71.md)
+
+![Failure navigation](docs/features/DEV-71-failure-navigation.png)
+
+## Active suite timing — DEV-72
+
+See observed suite elapsed time and time since captured test progress. A documented 90-second quiet notice suggests investigation without declaring a hang or failure. Ordinary logs do not reset progress; watch idle, disconnected and stopped states remain separate.
+
+[PR #24](https://github.com/mbranicky/unit-test-pulse/pull/24) · [Behavior and checks](docs/features/DEV-72.md)
+
+![Activity timing](docs/features/DEV-72-activity-timing.png)
+
+## Revision-aware test history — DEV-73
+
+Test details show clean passes, passes after retries and failures per comparable execution, with source-run links. Known clean revisions form separate cohorts; a fix across commits is not labeled same-revision intermittency. Dirty/unknown revisions and ambiguous or incomplete captures are explicit.
+
+[PR #25](https://github.com/mbranicky/unit-test-pulse/pull/25) · [Behavior and checks](docs/features/DEV-73.md)
+
+![Test execution history](docs/features/DEV-73-test-history.png)
+
+## Full batch reports — DEV-74
+
+Review the complete selected batch or a single run, copy Markdown/JSON and save/download reports explicitly. Completion and verification, suite/test/retry units, wall and summed durations stay separate. Source diagnostics are linked; logs are opt-in and truncation/retention limits are visible.
+
+[Behavior and checks](docs/features/DEV-74.md)
+
+![Batch report](docs/features/DEV-74-batch-report.png)
+
+## Validation and release boundary
+
+Each feature has its own PR, local typecheck/unit and real-runner/component tests, package checks and Node 22/24 CI. Adapter coverage includes Vitest 4/5, Jest, Mocha 11/12, Bun, Jasmine 6/7 and Node built-in tests. Private desktop checks cover the actual actions and each screenshot; targeted compact/dark checks supplement desktop previews. Windows validation was not performed in this development batch.
+
+No release tag, version bump, npm publication or daily-instance reload is part of this preview. On approval, finalize 1.2.0 versioned documentation and artifacts, run release checks, merge the release PR, tag and publish through the established release workflow.
