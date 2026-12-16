@@ -320,3 +320,23 @@ export const rerunCancel = defineRpc({
   input: workspace.extend({ jobId: z.string() }),
   output: rerunJob,
 });
+
+export const failureTarget = z.object({
+  id: z.string(),
+  kind: z.enum(["file", "test", "run"]),
+  fileId: z.string().nullable(),
+  testId: z.string().nullable(),
+  file: z.string(),
+  title: z.string(),
+  testOffset: z.number(),
+});
+export type FailureTarget = z.infer<typeof failureTarget>;
+export const failures = defineRpc({
+  name: "failures.read",
+  input: workspace.extend({
+    runId: z.string(),
+    fileId: z.string().optional(),
+    search: z.string().max(500).default(""),
+  }),
+  output: z.object({ targets: z.array(failureTarget) }),
+});

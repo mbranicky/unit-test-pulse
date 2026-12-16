@@ -8,13 +8,20 @@ export function TestRow({
   colors,
   onDetails,
   onLogs,
+  forceExpanded,
+  expanded: controlledExpanded,
+  onExpandedChange,
 }: {
   test: PulseTest;
   colors: Colors;
   onDetails(): void;
   onLogs(): void;
+  forceExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?(open: boolean): void;
 }) {
-  const [expanded, setExpanded] = useState(test.status === "failed");
+  const [localExpanded, setExpanded] = useState(test.status === "failed");
+  const expanded = forceExpanded || (controlledExpanded ?? localExpanded);
   const status =
     test.status === "passed" && test.retry > 0 ? "flaky" : test.status;
   return (
@@ -29,7 +36,10 @@ export function TestRow({
         accessibilityRole="button"
         accessibilityLabel={`${test.title}, ${status}. ${expanded ? "Collapse" : "Expand"} details`}
         accessibilityState={{ expanded }}
-        onPress={() => setExpanded((v) => !v)}
+        onPress={() => {
+          setExpanded(!expanded);
+          onExpandedChange?.(!expanded);
+        }}
         style={({ pressed }) => ({
           minHeight: 44,
           flexDirection: "row",

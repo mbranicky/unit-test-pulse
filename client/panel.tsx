@@ -1,7 +1,9 @@
+import { FailureNavigator } from "./failure-navigator";
+import type { FailureTarget } from "../shared/rpc";
 import { RerunControls } from "./rerun-controls";
 import { RunComparison } from "./run-comparison";
 import { BatchProgress } from "./batch-progress";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
   ScrollView,
@@ -69,6 +71,13 @@ export function PulsePanel({
       testId?: string;
       fileId?: string;
     }>();
+  const [navigationTarget, setNavigationTarget] = useState<FailureTarget>(),
+    [expandedFiles, setExpandedFiles] = useState<Record<string, boolean>>({});
+  const [expandedTests, setExpandedTests] = useState<
+    Record<string, Record<string, boolean>>
+  >({});
+  const viewedFileId = navigationTarget?.fileId ?? fileId,
+    viewedOffset = navigationTarget ? navigationTarget.testOffset : offset;
   const query = useQuery({
     queryKey: [
       "unit-test-pulse",
@@ -77,11 +86,18 @@ export function PulsePanel({
       selected,
       filter,
       search,
-      offset,
-      fileId,
+      viewedOffset,
+      viewedFileId,
     ],
     queryFn: () =>
-      read({ workspaceId, runId: selected, filter, search, offset, fileId }),
+      read({
+        workspaceId,
+        runId: selected,
+        filter,
+        search,
+        offset: viewedOffset,
+        fileId: viewedFileId,
+      }),
     // Keep the search field mounted while a new result page is loading.
     // Never carry another host, workspace, or selected run into this panel.
     placeholderData: (previousData, previousQuery) =>
@@ -94,6 +110,7 @@ export function PulsePanel({
         : undefined,
     refetchInterval: 2000,
   });
+  const detailRequest = useRef(0);
   useEffect(() => {
     setOffset(0);
   }, [
@@ -107,6 +124,7 @@ export function PulsePanel({
   ]);
   useEffect(() => {
     setSelected(undefined);
+    detailRequest.current++;
     setDetail(null);
     setRerunTarget(undefined);
     setFileId(undefined);
@@ -115,12 +133,21 @@ export function PulsePanel({
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+  useEffect(
+    () => setNavigationTarget(undefined),
+    [host.id, workspaceId, query.data?.selectedId, search, fileId],
+  );
   const data = query.data,
     run = data?.runs.find((r) => r.id === data.selectedId);
-  async function details(testId?: string, selectedFileId?: string) {
+  async function details(
+    testId?: string,
+    selectedFileId?: string,
+    heading?: string,
+  ) {
     if (!run) return;
+    const request = ++detailRequest.current;
     setDetail({
-      title: testId ? "Test details" : "Details",
+      title: heading ?? (testId ? "Test details" : "Details"),
       text: "Reading captured diagnostics…",
     });
     try {
@@ -130,12 +157,15 @@ export function PulsePanel({
         testId,
         fileId: selectedFileId,
       });
+      if (request !== detailRequest.current) return;
       setDetail({
-        title: testId
-          ? "Test details"
-          : selectedFileId
-            ? "File details"
-            : "Run report",
+        title:
+          heading ??
+          (testId
+            ? "Test details"
+            : selectedFileId
+              ? "File details"
+              : "Run report"),
         selection: { testId, fileId: selectedFileId },
         text: result.text,
         testSource: result.source,
@@ -143,23 +173,25 @@ export function PulsePanel({
         sourceFile: result.sourceFile,
       });
     } catch (error) {
-      setDetail({ title: "Details unavailable", text: String(error) });
+      if (request === detailRequest.current)
+        setDetail({ title: "Details unavailable", text: String(error) });
     }
   }
   async function preview(file: string) {
     if (!run) return;
+    const request = ++detailRequest.current;
     setDetail({ title: basename(file), text: "Reading current source…" });
     try {
-      setDetail({
-        title: basename(file),
-        source: await source({ workspaceId, runId: run.id, file }),
-      });
+      const result = await source({ workspaceId, runId: run.id, file });
+      if (request !== detailRequest.current) return;
+      setDetail({ title: basename(file), source: result });
     } catch (error) {
-      setDetail({ title: "Source unavailable", text: String(error) });
+      if (request === detailRequest.current)
+        setDetail({ title: "Source unavailable", text: String(error) });
     }
   }
   const files = run?.files || [];
-  const pageSize = fileId ? TEST_PAGE_SIZE : FILE_PAGE_SIZE;
+  const pageSize = viewedFileId ? TEST_PAGE_SIZE : FILE_PAGE_SIZE;
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
       <View
@@ -319,6 +351,39 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
+            <FailureNavigator
+              key={`failures:${run.id}:${search}:${fileId || ""}`}
+              workspaceId={workspaceId}
+              hostId={host.id}
+              runId={run.id}
+              fileId={fileId}
+              search={search}
+              colors={colors}
+              onSync={(t) => {
+                setNavigationTarget((previous) =>
+                  !previous
+                    ? previous
+                    : !t
+                      ? undefined
+                      : previous.id === t.id &&
+                          previous.testOffset !== t.testOffset
+                        ? t
+                        : previous,
+                );
+              }}
+              onNavigate={(t) => {
+                setSelected((previous) => previous ?? run.id);
+                setFilter("failed");
+                setNavigationTarget(t);
+                void details(
+                  t.testId ?? undefined,
+                  t.kind === "file" ? (t.fileId ?? undefined) : undefined,
+                  t.kind === "test"
+                    ? `Failure · ${t.title}`
+                    : `${t.title} · ${basename(t.file)}`,
+                );
+              }}
+            />
             {run.rerunOf ? (
               <Action
                 label={`Open source run ${run.rerunOf.slice(0, 8)}`}
@@ -442,7 +507,10 @@ export function PulsePanel({
                               : "captured so far; collection incomplete"
                           }
                           selected={filter === value}
-                          onPress={() => setFilter(value)}
+                          onPress={() => {
+                            setNavigationTarget(undefined);
+                            setFilter(value);
+                          }}
                         />
                       ),
                     )}
@@ -470,12 +538,15 @@ export function PulsePanel({
                   backgroundColor: colors.surface1,
                 }}
               />
-              {fileId ? (
+              {viewedFileId || navigationTarget ? (
                 <Action
                   label="Show all files"
                   icon="ArrowLeft"
                   colors={colors}
-                  onPress={() => setFileId(undefined)}
+                  onPress={() => {
+                    setNavigationTarget(undefined);
+                    setFileId(undefined);
+                  }}
                 />
               ) : null}
               {files.map((file) => (
@@ -483,6 +554,33 @@ export function PulsePanel({
                   key={`${run.id}:${file.id}`}
                   file={file}
                   tests={run.tests.filter((t) => t.fileId === file.id)}
+                  expanded={
+                    navigationTarget?.fileId === file.id
+                      ? true
+                      : expandedFiles[`${run.id}:${file.id}`]
+                  }
+                  focusedTestId={
+                    navigationTarget?.fileId === file.id
+                      ? (navigationTarget.testId ?? undefined)
+                      : undefined
+                  }
+                  onExpandedChange={(open) => {
+                    setExpandedFiles((previous) => ({
+                      ...previous,
+                      [`${run.id}:${file.id}`]: open,
+                    }));
+                    if (!open && navigationTarget?.fileId === file.id)
+                      setNavigationTarget(undefined);
+                  }}
+                  testExpansion={expandedTests[run.id]}
+                  onTestExpansionChange={(id, open) => {
+                    setExpandedTests((previous) => ({
+                      ...previous,
+                      [run.id]: { ...previous[run.id], [id]: open },
+                    }));
+                    if (!open && navigationTarget?.testId === id)
+                      setNavigationTarget(undefined);
+                  }}
                   root={run.projectRoot}
                   colors={colors}
                   onSource={() => {
@@ -506,6 +604,7 @@ export function PulsePanel({
                     })
                   }
                   onLoad={() => {
+                    setNavigationTarget(undefined);
                     setFileId(file.id);
                     setFilter("all");
                     setSearch("");
@@ -530,18 +629,20 @@ export function PulsePanel({
               }}
             >
               <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
-                {fileId ? data?.matching || 0 : data?.matchingFiles || 0}{" "}
-                matching {fileId ? "tests" : "files"} · page{" "}
-                {Math.floor(offset / pageSize) + 1}
+                {navigationTarget
+                  ? "Focused failure · use failure navigation or Show all files"
+                  : `${fileId ? data?.matching || 0 : data?.matchingFiles || 0} matching ${fileId ? "tests" : "files"} · page ${Math.floor(offset / pageSize) + 1}`}
               </Text>
-              {offset > 0 ? (
+              {!navigationTarget && offset > 0 ? (
                 <Action
                   label="Previous"
                   colors={colors}
                   onPress={() => setOffset(Math.max(0, offset - pageSize))}
                 />
               ) : null}
-              {data?.next !== null && data?.next !== undefined ? (
+              {!navigationTarget &&
+              data?.next !== null &&
+              data?.next !== undefined ? (
                 <Action
                   label="Next"
                   colors={colors}
@@ -596,7 +697,10 @@ export function PulsePanel({
         open={!!detail}
         wide
         colors={colors}
-        close={() => setDetail(null)}
+        close={() => {
+          detailRequest.current++;
+          setDetail(null);
+        }}
       >
         {detail?.logs ? (
           <LogViewer

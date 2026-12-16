@@ -1,3 +1,4 @@
+import * as failureHelpers from "../server/failures.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -124,6 +125,7 @@ function fixture(count = 425, singleFile = false) {
 async function render(t, run = fixture()) {
   const state = { runs: [run] },
     requests = [],
+    diagnosticRequests = [],
     handlers = new Map();
   const contribute = load("../index.server.ts", {
     "./shared/rpc": contracts,
@@ -131,6 +133,7 @@ async function render(t, run = fixture()) {
       listRuns: () => ({ runs: state.runs, notices: [] }),
       readRun: (id) => state.runs.find((r) => r.id === id),
     },
+    "./server/failures.mjs": failureHelpers,
     "./server/source.mjs": {},
     "./server/test-source.mjs": {},
     "./server/report.mjs": {},
@@ -159,16 +162,49 @@ async function render(t, run = fixture()) {
     );
     return contracts.dashboard.output.parse(result);
   };
+  const failureRpc = async (input) => {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    return contracts.failures.output.parse(
+      await handlers.get(contracts.failures)(
+        contracts.failures.input.parse(input),
+        {
+          paseo: {
+            workspaces: {
+              ref: () => ({
+                refresh: async () => ({ workspaceDirectory: "/project" }),
+              }),
+            },
+          },
+        },
+      ),
+    );
+  };
+  const { FailureNavigator } = load("../client/failure-navigator.tsx", {
+    "react-native": native,
+    "@getpaseo/plugin/client": { useRpc: () => failureRpc },
+    "../shared/rpc": contracts,
+    "./ui": ui,
+  });
   const { PulsePanel } = load("../client/panel.tsx", {
     "react-native": native,
     "@getpaseo/plugin/client/react-native": host,
     "@getpaseo/plugin/client": {
       useRpc: (contract) =>
-        contract === contracts.dashboard ? rpc : async () => ({}),
+        contract === contracts.dashboard
+          ? rpc
+          : contract === contracts.diagnostics
+            ? async (input) => {
+                diagnosticRequests.push(input);
+                return state.report
+                  ? await state.report(input)
+                  : { text: "Captured diagnostics" };
+              }
+            : async () => ({}),
     },
     "../shared/rpc": contracts,
     "./ui": ui,
     "./file-group": { FileGroup },
+    "./failure-navigator": { FailureNavigator },
     "./rerun-controls": {
       RerunControls: (props) => React.createElement("RerunControls", props),
     },
@@ -178,7 +214,14 @@ async function render(t, run = fixture()) {
     "./batch-progress": { BatchProgress: () => null },
     "./setup": { AgentSetup: () => null },
     "./run-summary": { RunSummary: () => null },
-    "./detail-modal": { DetailModal: () => null },
+    "./detail-modal": {
+      DetailModal: (props) =>
+        React.createElement("DetailModal", {
+          title: props.title,
+          open: props.open,
+          close: props.close,
+        }),
+    },
     "./source-preview": {},
     "./log-viewer": {},
   });
@@ -230,6 +273,7 @@ async function render(t, run = fixture()) {
   return {
     state,
     requests,
+    diagnosticRequests,
     queryClient,
     renderer,
     settle,
@@ -246,8 +290,16 @@ async function render(t, run = fixture()) {
     files: () =>
       renderer.root.findAllByType(FileGroup).map((n) => n.props.file.id),
     async click(label) {
+      await settle(
+        () => buttons(label).length > 0 && queryClient.isFetching() === 0,
+      );
       const button = buttons(label)[0];
       assert.ok(button, `Missing button ${label}`);
+      assert.notEqual(
+        button.props.disabled,
+        true,
+        `Button is disabled: ${label}`,
+      );
       await act(async () => {
         button.props.onPress({ stopPropagation() {} });
       });
@@ -550,4 +602,137 @@ test("live panel refreshes keep exactly one rerun and one comparison contributio
     assert.equal(h.renderer.root.findAllByType("RerunControls").length, 1);
     assert.equal(h.renderer.root.findAllByType("RunComparison").length, 1);
   }
+});
+
+test("failure navigation crosses collapsed file pages and preserves unrelated manual expansion", async (t) => {
+  const run = fixture(60);
+  for (const i of [40, 59]) {
+    run.tests[i].status = "failed";
+    run.files[i].status = "failed";
+    run.files[i].failed = 1;
+  }
+  const h = await render(t, run);
+  await h.click("Expand spec-0.test.ts");
+  await act(async () =>
+    h.renderer.root
+      .findAllByType("TestRow")
+      .find((n) => n.props.test.id === run.tests[0].id)
+      .props.onExpandedChange(true),
+  );
+  await h.click("Next failure");
+  await h.settle(
+    () => h.files().join() === "file-40" && h.queryClient.isFetching() === 0,
+  );
+  assert.equal(h.diagnosticRequests.at(-1).testId, run.tests[40].id);
+  assert.equal(h.renderer.root.findAllByType("TestRow").length, 1);
+  assert.equal(
+    h.renderer.root.findByType("TestRow").props.test.id,
+    run.tests[40].id,
+  );
+  assert.equal(h.buttons("Previous failure")[0].props.disabled, true);
+  await h.click("Next failure");
+  await h.settle(
+    () => h.files().join() === "file-59" && h.queryClient.isFetching() === 0,
+  );
+  assert.equal(h.diagnosticRequests.at(-1).testId, run.tests[59].id);
+  assert.equal(h.buttons("Next failure")[0].props.disabled, true);
+  await h.click("Previous failure");
+  await h.settle(
+    () => h.files().join() === "file-40" && h.queryClient.isFetching() === 0,
+  );
+  await h.click("All");
+  await h.settle(
+    () => h.files().length === 25 && h.queryClient.isFetching() === 0,
+  );
+  assert.equal(h.buttons("Collapse spec-0.test.ts").length, 1);
+  assert.equal(
+    h.renderer.root
+      .findAllByType("TestRow")
+      .find((n) => n.props.test.id === run.tests[0].id).props.expanded,
+    true,
+  );
+});
+test("live resolution does not invoke navigation and file import errors open file diagnostics", async (t) => {
+  const run = fixture(3);
+  run.tests[0].status = "failed";
+  run.files[0].failed = 1;
+  run.files[0].status = "failed";
+  run.files[2].errors = [{ message: "Import failed" }];
+  run.files[2].status = "error";
+  const h = await render(t, run);
+  await h.click("Next failure");
+  await h.settle();
+  const calls = h.diagnosticRequests.length;
+  run.tests[0].status = "passed";
+  run.files[0].failed = 0;
+  run.files[0].status = "passed";
+  await act(async () => h.queryClient.invalidateQueries());
+  await h.settle();
+  assert.equal(h.diagnosticRequests.length, calls);
+  await h.click("Next failure");
+  await h.settle();
+  assert.equal(h.diagnosticRequests.at(-1).fileId, "file-2");
+  assert.equal(h.diagnosticRequests.at(-1).testId, undefined);
+  assert.equal(h.buttons("Next failure")[0].props.disabled, true);
+  assert.equal(h.buttons("Previous failure")[0].props.disabled, true);
+});
+
+test("failure actions reach targets beyond a single-file test page and exit to normal paging", async (t) => {
+  const run = fixture(205, true);
+  for (const test of run.tests) test.status = "failed";
+  run.files[0].failed = 205;
+  run.files[0].status = "failed";
+  const h = await render(t, run);
+  for (let i = 0; i <= 200; i++) {
+    await h.click("Next failure");
+    await h.settle(
+      () =>
+        h.queryClient.isFetching() === 0 &&
+        h.diagnosticRequests.at(-1)?.testId === run.tests[i].id,
+    );
+  }
+  assert.equal(h.requests.at(-1).offset, 200);
+  assert.equal(h.renderer.root.findAllByType("TestRow").length, 1);
+  assert.equal(
+    h.renderer.root.findByType("TestRow").props.test.id,
+    run.tests[200].id,
+  );
+  assert.equal(h.buttons("Next").length, 0);
+  await h.click("Show 205 tests in this file");
+  await h.settle(
+    () =>
+      h.queryClient.isFetching() === 0 &&
+      h.renderer.root.findAllByType("TestRow").length === 200,
+  );
+  assert.equal(h.footer(), "205 matching tests · page 1");
+  assert.equal(h.buttons("Next").length, 1);
+});
+
+test("late diagnostic responses cannot replace a newer failure or reopen a closed dialog", async (t) => {
+  const run = fixture(2);
+  for (let i = 0; i < 2; i++) {
+    run.tests[i].status = "failed";
+    run.files[i].failed = 1;
+    run.files[i].status = "failed";
+  }
+  const h = await render(t, run),
+    resolve = {};
+  h.state.report = (input) => new Promise((r) => (resolve[input.testId] = r));
+  await h.click("Next failure");
+  await h.settle();
+  await h.click("Next failure");
+  await h.settle();
+  await act(async () => resolve[run.tests[1].id]({ text: "second" }));
+  await act(async () => resolve[run.tests[0].id]({ text: "old first" }));
+  assert.equal(
+    h.renderer.root.findByType("DetailModal").props.title,
+    `Failure · ${run.tests[1].title}`,
+  );
+  await h.click("Previous failure");
+  await h.settle();
+  await act(async () =>
+    h.renderer.root.findByType("DetailModal").props.close(),
+  );
+  await act(async () => resolve[run.tests[0].id]({ text: "late after close" }));
+  assert.equal(h.renderer.root.findByType("DetailModal").props.open, false);
 });
