@@ -63,6 +63,8 @@ export function Action({
   primary = false,
   selected = false,
   iconOnly = false,
+  badge,
+  badgeNotice,
 }: {
   label: string;
   icon?: string;
@@ -72,11 +74,13 @@ export function Action({
   primary?: boolean;
   selected?: boolean;
   iconOnly?: boolean;
+  badge?: number;
+  badgeNotice?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={badge === undefined ? label : `${label}, ${badge} tests${badgeNotice ? `, ${badgeNotice}` : ""}`}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={(event) => {
@@ -117,6 +121,14 @@ export function Action({
         >
           {label}
         </Text>
+      ) : null}
+      {badge !== undefined ? (
+        <View style={{ borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1,
+          backgroundColor: colors.surface2 }}>
+          <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "600" }}>
+            {badge}{badgeNotice ? "*" : ""}
+          </Text>
+        </View>
       ) : null}
     </Pressable>
   );

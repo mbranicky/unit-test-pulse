@@ -91,6 +91,10 @@ export const dashboard = defineRpc({
   output: z.object({
     runs: z.array(runSchema),
     selectedId: z.string().nullable(),
+    categoryCounts: z.object({
+      all: z.number(), failed: z.number(), flaky: z.number(), skipped: z.number(),
+      complete: z.boolean(),
+    }),
     matching: z.number(),
     matchingFiles: z.number(),
     next: z.number().nullable(),
