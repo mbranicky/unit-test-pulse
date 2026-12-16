@@ -11,6 +11,7 @@ const marker = "// Managed by the unit-test-pulse Paseo plugin.\n";
 const files = [
   "cli.mjs",
   "context.mjs",
+  "replay.mjs",
   "batch.mjs",
   "environment.mjs",
   "store.mjs",

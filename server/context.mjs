@@ -4,9 +4,15 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 // Metadata contains no raw arguments or environment values. This describes captured
 // command/configuration scope, not an assertion that the whole environment matches.
-export function captureContext(project, runner, args, executable) {
+export function captureContext(
+  project,
+  runner,
+  args,
+  executable,
+  nodeVersion = process.version,
+) {
   const hash = createHash("sha256");
-  hash.update(JSON.stringify([runner, executable, args, process.version]));
+  hash.update(JSON.stringify([runner, executable, args, nodeVersion]));
   const configs = [
     "package.json",
     "package-lock.json",

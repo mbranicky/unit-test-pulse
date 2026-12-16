@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { captureReplay } from "./replay.mjs";
 import { captureContext } from "./context.mjs";
 import {
   createBatch,
@@ -31,6 +32,9 @@ function parse(args) {
   const [command = "help", ...tokens] = before,
     options = {};
   const values = new Set([
+    "rerun-of",
+    "rerun-job",
+    "target-file",
     "plan-file",
     "batch-id",
     "batch-suite",
@@ -182,6 +186,23 @@ export async function main(args = process.argv.slice(2)) {
         workspaceRoot,
       )
     : undefined;
+  if (options["rerun-of"]) readRun(options["rerun-of"], workspaceRoot);
+  if (
+    options["target-file"] &&
+    !inside(
+      projectRoot,
+      realpathSync(resolve(projectRoot, options["target-file"])),
+    )
+  )
+    throw new Error("Target file must belong to project.");
+  const replay = captureReplay(native, selected);
+  if (replay.available)
+    replay.fingerprint = captureContext(
+      projectRoot,
+      selected.runner,
+      replay.args,
+      selected.executable,
+    ).fingerprint;
   const context = captureContext(
     projectRoot,
     selected.runner,
@@ -220,6 +241,9 @@ export async function main(args = process.argv.slice(2)) {
       mode: options.watch ? "watch" : "run",
       ownerPid: process.pid,
       context,
+      replay,
+      rerunOf: options["rerun-of"] || null,
+      rerunJob: options["rerun-job"] || null,
     });
     if (batch) {
       state.batch = batch;
@@ -254,6 +278,9 @@ export async function main(args = process.argv.slice(2)) {
           executable: selected.executable,
           args: native,
           watch: Boolean(options.watch),
+          targetFile: options["target-file"]
+            ? realpathSync(resolve(projectRoot, options["target-file"]))
+            : undefined,
         }),
       },
       stdio: ["inherit", "pipe", "pipe", "ipc"],

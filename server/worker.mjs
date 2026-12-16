@@ -53,6 +53,13 @@ try {
       ...options,
       root: options.root || payload.projectRoot,
     };
+
+    if (payload.targetFile)
+      resolvedOptions.include = [
+        payload.targetFile
+          .replaceAll("\\", "/")
+          .replace(/[?*{}[\]()!+@]/g, "\\$&"),
+      ];
     const ctx = payload.version.startsWith("4.")
       ? await api.createVitest("test", resolvedOptions)
       : await api.createVitest(resolvedOptions);

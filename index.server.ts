@@ -1,6 +1,10 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import {
   dashboard,
+  rerunPrepare,
+  rerunStart,
+  rerunStatus,
+  rerunCancel,
   comparison,
   batches,
   FILE_PAGE_SIZE,
@@ -45,6 +49,41 @@ export default function contribute(server: PluginServerContext) {
     actual: undefined,
     expected: undefined,
   });
+  let rerunManager: any, rerunManagerPromise: Promise<any> | undefined;
+  async function manager() {
+    rerunManagerPromise ??= import("./server/rerun.mjs").then(
+      ({ createRerunManager }) =>
+        (rerunManager = createRerunManager({
+          helper: async () => helper || (await installHelper()),
+        })),
+    );
+    return rerunManagerPromise;
+  }
+  server.handle(rerunPrepare, async (input, { paseo }) => {
+    const { prepareRerun } = await import("./server/rerun.mjs");
+    const workspace = await directory(paseo, input.workspaceId);
+    return prepareRerun(readRun(input.runId, workspace), input);
+  });
+  server.handle(rerunStart, async (input, { paseo }) => {
+    const workspace = await directory(paseo, input.workspaceId);
+    return (await manager()).start(
+      readRun(input.runId, workspace),
+      input,
+      workspace,
+    );
+  });
+  server.handle(rerunStatus, async (input, { paseo }) =>
+    (await manager()).status(
+      input.jobId,
+      await directory(paseo, input.workspaceId),
+    ),
+  );
+  server.handle(rerunCancel, async (input, { paseo }) =>
+    (await manager()).cancel(
+      input.jobId,
+      await directory(paseo, input.workspaceId),
+    ),
+  );
   server.handle(comparison, async (input, { paseo }) => {
     const { compareRuns, contextCompatibility } =
       await import("./server/compare.mjs");
@@ -302,4 +341,7 @@ export default function contribute(server: PluginServerContext) {
     linkSkill(await findPluginDirectory()),
   );
   return () => {};
+  return async () => {
+    await (await rerunManagerPromise)?.dispose();
+  };
 }

@@ -46,6 +46,7 @@ export const runSchema = z.object({
       notice: z.string(),
     })
     .optional(),
+  rerunOf: z.string().nullable().optional(),
   schemaVersion: z.literal(1),
   id: z.string(),
   sessionId: z.string(),
@@ -265,4 +266,57 @@ export const comparison = defineRpc({
     ),
     next: z.number().nullable(),
   }),
+});
+
+const rerunSelectionInput = identity.extend({
+  kind: z.enum(["failed", "flaky"]).default("failed"),
+  testId: z.string().optional(),
+  fileId: z.string().optional(),
+  fileFallback: z.boolean().default(false),
+});
+const rerunJob = z.object({
+  id: z.string(),
+  status: z.string(),
+  sourceRunId: z.string(),
+  runIds: z.array(z.string()),
+  exits: z.array(z.number()),
+  error: z.string().nullable(),
+});
+export const rerunPrepare = defineRpc({
+  name: "rerun.prepare",
+  input: rerunSelectionInput,
+  output: z.object({
+    reason: z.string().nullable(),
+    requiresFileFallback: z.boolean(),
+    sourceRunId: z.string(),
+    runner: z.string(),
+    runnerVersion: z.string(),
+    projectRoot: z.string(),
+    notice: z.string(),
+    configurationChanged: z.boolean().optional(),
+    commands: z.array(
+      z.object({
+        file: z.string(),
+        args: z.array(z.string()),
+        scope: z.string(),
+        knownTests: z.number().optional(),
+        selectedTests: z.number().optional(),
+      }),
+    ),
+  }),
+});
+export const rerunStart = defineRpc({
+  name: "rerun.start",
+  input: rerunSelectionInput,
+  output: rerunJob,
+});
+export const rerunStatus = defineRpc({
+  name: "rerun.status",
+  input: workspace.extend({ jobId: z.string() }),
+  output: rerunJob,
+});
+export const rerunCancel = defineRpc({
+  name: "rerun.cancel",
+  input: workspace.extend({ jobId: z.string() }),
+  output: rerunJob,
 });
