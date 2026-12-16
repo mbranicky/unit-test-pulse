@@ -104,7 +104,10 @@ export function batchProgress(plan, runs, cancelled = false) {
           a.cycle - b.cycle ||
           a.id.localeCompare(b.id),
       );
-    const run = attempts.at(-1),
+    const run =
+        attempts.findLast(
+          (r) => !r.endedAt && ["running", "starting"].includes(r.status),
+        ) || attempts.at(-1),
       file = run?.files.find((f) => f.file === s.file),
       tests = run?.tests.filter((t) => t.file === s.file) || [];
     let status = cancelled ? "not-run" : "queued";

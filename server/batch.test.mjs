@@ -135,3 +135,13 @@ test("retention-expired attempts remain incomplete instead of reverting to queue
   assert.equal(v.queued, 0);
   assert.equal(v.completed, 0);
 });
+
+test("an older active attempt keeps a suite active after a newer attempt finishes", () => {
+  const v = batchProgress(plan, [
+    run(1, "running"),
+    run(1, "passed", { id: "newer", startedAt: new Date(10000).toISOString() }),
+  ]);
+  assert.equal(v.active.length, 1);
+  assert.equal(v.completed, 0);
+  assert.equal(v.suites[1].attempts, 2);
+});

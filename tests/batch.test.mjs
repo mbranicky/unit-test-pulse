@@ -19,7 +19,10 @@ for (const runner of ["node", "vitest", "jest", "mocha", "bun", "jasmine"])
       state = join(root, "state"),
       project = join(root, "project");
     t.after(() => rm(root, { recursive: true, force: true }));
-    await cp(join(plugin, "examples", runner), project, { recursive: true });
+    await cp(join(plugin, "examples", runner), project, {
+      recursive: true,
+      filter: (path) => !path.split(/[\\/]/).includes("node_modules"),
+    });
     await symlink(
       join(plugin, "node_modules"),
       join(project, "node_modules"),
