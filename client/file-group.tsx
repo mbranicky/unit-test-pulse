@@ -14,6 +14,11 @@ export function FileGroup({
   onTest,
   onLogs,
   onLoad,
+  expanded,
+  onExpandedChange,
+  focusedTestId,
+  testExpansion,
+  onTestExpansionChange,
 }: {
   file: PulseFile;
   tests: PulseTest[];
@@ -24,9 +29,15 @@ export function FileGroup({
   onTest(test: PulseTest): void;
   onLogs(test?: PulseTest): void;
   onLoad(): void;
+  expanded?: boolean;
+  onExpandedChange?(open: boolean): void;
+  focusedTestId?: string;
+  testExpansion?: Record<string, boolean>;
+  onTestExpansionChange?(id: string, open: boolean): void;
 }) {
   const hasFailure = file.failed > 0 || file.errors.length > 0;
-  const [open, setOpen] = useState(hasFailure);
+  const [localOpen, setOpen] = useState(hasFailure);
+  const open = expanded ?? localOpen;
   useEffect(() => {
     setOpen(hasFailure);
   }, [hasFailure]);
@@ -49,7 +60,10 @@ export function FileGroup({
         accessibilityRole="button"
         accessibilityLabel={`${open ? "Collapse" : "Expand"} ${relative}`}
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((value) => !value)}
+        onPress={() => {
+          setOpen(!open);
+          onExpandedChange?.(!open);
+        }}
         style={{
           borderLeftWidth: 3,
           borderLeftColor: tone(file.status, colors),
@@ -153,15 +167,22 @@ export function FileGroup({
               />
             </>
           ) : null}
-          {tests.map((test) => (
-            <TestRow
-              key={test.id}
-              test={test}
-              colors={colors}
-              onDetails={() => onTest(test)}
-              onLogs={() => onLogs(test)}
-            />
-          ))}
+          {tests
+            .filter((t) => !focusedTestId || t.id === focusedTestId)
+            .map((test) => (
+              <TestRow
+                key={test.id}
+                test={test}
+                forceExpanded={test.id === focusedTestId}
+                expanded={testExpansion?.[test.id]}
+                onExpandedChange={(open) =>
+                  onTestExpansionChange?.(test.id, open)
+                }
+                colors={colors}
+                onDetails={() => onTest(test)}
+                onLogs={() => onLogs(test)}
+              />
+            ))}
           {file.total > tests.length ? (
             <Action
               label={`Show ${file.total} tests in this file`}

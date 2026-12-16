@@ -1,6 +1,7 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import {
   dashboard,
+  failures,
   rerunPrepare,
   rerunStart,
   rerunStatus,
@@ -59,6 +60,15 @@ export default function contribute(server: PluginServerContext) {
     );
     return rerunManagerPromise;
   }
+  server.handle(failures, async (input, { paseo }) => {
+    const { failureTargets } = await import("./server/failures.mjs");
+    return {
+      targets: failureTargets(
+        readRun(input.runId, await directory(paseo, input.workspaceId)),
+        input,
+      ),
+    };
+  });
   server.handle(rerunPrepare, async (input, { paseo }) => {
     const { prepareRerun } = await import("./server/rerun.mjs");
     const workspace = await directory(paseo, input.workspaceId);
