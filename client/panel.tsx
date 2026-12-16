@@ -1,3 +1,4 @@
+import { BatchProgress } from "./batch-progress";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
@@ -292,6 +293,18 @@ export function PulsePanel({
             {n}
           </Text>
         ))}
+        <BatchProgress
+          workspaceId={workspaceId}
+          hostId={host.id}
+          colors={colors}
+          onRun={(id) => {
+            setSelected(id);
+            setOffset(0);
+            setFileId(undefined);
+            setSearch("");
+            setFilter("all");
+          }}
+        />
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
@@ -373,7 +386,11 @@ export function PulsePanel({
                           }
                           colors={colors}
                           badge={query.data?.categoryCounts[value]}
-                          badgeNotice={query.data?.categoryCounts.complete ? undefined : "captured so far; collection incomplete"}
+                          badgeNotice={
+                            query.data?.categoryCounts.complete
+                              ? undefined
+                              : "captured so far; collection incomplete"
+                          }
                           selected={filter === value}
                           onPress={() => setFilter(value)}
                         />

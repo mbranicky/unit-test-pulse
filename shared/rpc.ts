@@ -92,7 +92,10 @@ export const dashboard = defineRpc({
     runs: z.array(runSchema),
     selectedId: z.string().nullable(),
     categoryCounts: z.object({
-      all: z.number(), failed: z.number(), flaky: z.number(), skipped: z.number(),
+      all: z.number(),
+      failed: z.number(),
+      flaky: z.number(),
+      skipped: z.number(),
       complete: z.boolean(),
     }),
     matching: z.number(),
@@ -177,4 +180,37 @@ export const installSkill = defineRpc({
   name: "skill.install",
   input: z.object({}),
   output: skillResult,
+});
+
+const batchSuite = z.object({
+  id: z.string(),
+  file: z.string(),
+  position: z.number(),
+  status: z.string(),
+  runId: z.string().nullable(),
+  fileId: z.string().nullable(),
+  attempts: z.number(),
+});
+export const batches = defineRpc({
+  name: "batch.read",
+  input: workspace.extend({ batchId: z.string().optional() }),
+  output: z.object({
+    batches: z.array(z.object({ id: z.string(), name: z.string() })),
+    selected: z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        status: z.string(),
+        total: z.number().nullable(),
+        projectTotal: z.number().nullable(),
+        completed: z.number(),
+        queued: z.number(),
+        interrupted: z.number(),
+        incomplete: z.number(),
+        notRun: z.number(),
+        active: z.array(batchSuite),
+        suites: z.array(batchSuite),
+      })
+      .nullable(),
+  }),
 });
