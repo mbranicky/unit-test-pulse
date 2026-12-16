@@ -1,3 +1,4 @@
+import { TestHistory } from "./test-history";
 import { ActivitySummary } from "./activity-summary";
 import { serverClock } from "../shared/activity.mjs";
 import { FailureNavigator } from "./failure-navigator";
@@ -32,6 +33,7 @@ import { DetailModal } from "./detail-modal";
 import { SourcePreview } from "./source-preview";
 import { LogViewer } from "./log-viewer";
 type Detail = {
+  runId?: string;
   selection?: { testId?: string; fileId?: string };
   title: string;
   text?: string;
@@ -145,8 +147,10 @@ export function PulsePanel({
     testId?: string,
     selectedFileId?: string,
     heading?: string,
+    targetRunId?: string,
   ) {
     if (!run) return;
+    const requestedRunId = targetRunId ?? run.id;
     const request = ++detailRequest.current;
     setDetail({
       title: heading ?? (testId ? "Test details" : "Details"),
@@ -155,7 +159,7 @@ export function PulsePanel({
     try {
       const result = await report({
         workspaceId,
-        runId: run.id,
+        runId: requestedRunId,
         testId,
         fileId: selectedFileId,
       });
@@ -168,6 +172,7 @@ export function PulsePanel({
             : selectedFileId
               ? "File details"
               : "Run report"),
+        runId: requestedRunId,
         selection: { testId, fileId: selectedFileId },
         text: result.text,
         testSource: result.source,
@@ -780,6 +785,23 @@ export function PulsePanel({
                 onPress={() => {
                   setRerunTarget(detail.selection);
                   setDetail(null);
+                }}
+              />
+            ) : null}
+            {detail?.selection?.testId && run ? (
+              <TestHistory
+                key={`history:${detail.runId}:${detail.selection.testId}`}
+                workspaceId={workspaceId}
+                hostId={host.id}
+                runId={detail.runId ?? run.id}
+                testId={detail.selection.testId}
+                colors={colors}
+                onExecution={(id, testId) => {
+                  setSelected(id);
+                  setOffset(0);
+                  setFileId(undefined);
+                  setNavigationTarget(undefined);
+                  void details(testId, undefined, "Test details", id);
                 }}
               />
             ) : null}

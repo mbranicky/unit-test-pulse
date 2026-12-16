@@ -205,6 +205,9 @@ async function render(t, run = fixture()) {
     "../shared/rpc": contracts,
     "./ui": ui,
     "./file-group": { FileGroup },
+    "./test-history": {
+      TestHistory: (props) => React.createElement("TestHistory", props),
+    },
     "./activity-summary": {
       ActivitySummary: (props) =>
         React.createElement("ActivitySummary", { run: props.run }),
@@ -226,6 +229,7 @@ async function render(t, run = fixture()) {
           title: props.title,
           open: props.open,
           close: props.close,
+          children: props.open ? props.children : null,
         }),
     },
     "./source-preview": {},
@@ -779,4 +783,27 @@ test("active suite timing remains available outside the filtered file list", asy
     h.renderer.root.findByType("ActivitySummary").props.run.files[0].id,
     "file-40",
   );
+});
+
+test("history links open the requested retained run diagnostics rather than the current run", async (t) => {
+  const run = fixture(1),
+    older = {
+      ...fixture(1),
+      id: "e".repeat(32),
+      startedAt: "2026-01-01T00:00:00Z",
+    };
+  const h = await render(t, run);
+  h.state.runs.push(older);
+  const f = h.renderer.root.findByType(FileGroup);
+  await act(async () => f.props.onTest(run.tests[0]));
+  await h.settle(
+    () => h.renderer.root.findAllByType("TestHistory").length === 1,
+  );
+  await act(async () =>
+    h.renderer.root
+      .findByType("TestHistory")
+      .props.onExecution(older.id, older.tests[0].id),
+  );
+  assert.equal(h.diagnosticRequests.at(-1).runId, older.id);
+  await h.settle(() => h.requests.at(-1).runId === older.id);
 });

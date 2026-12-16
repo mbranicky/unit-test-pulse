@@ -196,19 +196,6 @@ export async function main(args = process.argv.slice(2)) {
   )
     throw new Error("Target file must belong to project.");
   const replay = captureReplay(native, selected);
-  if (replay.available)
-    replay.fingerprint = captureContext(
-      projectRoot,
-      selected.runner,
-      replay.args,
-      selected.executable,
-    ).fingerprint;
-  const context = captureContext(
-    projectRoot,
-    selected.runner,
-    native,
-    selected.executable,
-  );
   const sessionId = randomBytes(16).toString("hex");
   let state,
     writeLog,
@@ -230,6 +217,19 @@ export async function main(args = process.argv.slice(2)) {
       flush();
       prune(root);
     }
+    const context = captureContext(
+      projectRoot,
+      selected.runner,
+      native,
+      selected.executable,
+    );
+    if (replay.available)
+      replay.fingerprint = captureContext(
+        projectRoot,
+        selected.runner,
+        replay.args,
+        selected.executable,
+      ).fingerprint;
     state = createState({
       id: randomBytes(16).toString("hex"),
       sessionId,
@@ -305,6 +305,21 @@ export async function main(args = process.argv.slice(2)) {
     }
     if (event.type === "log") writeLog(event.record);
     else {
+      if (event.type === "end" && !state.endedAt) {
+        const end = captureContext(
+          projectRoot,
+          selected.runner,
+          native,
+          selected.executable,
+        );
+        state.context = {
+          ...state.context,
+          verified: true,
+          endCommit: end.commit,
+          endDirty: end.dirty,
+          endFingerprint: end.fingerprint,
+        };
+      }
       reduce(state, event);
       if (event.type === "end") flush();
       else schedule();
