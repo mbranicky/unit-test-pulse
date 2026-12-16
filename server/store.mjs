@@ -34,7 +34,12 @@ export function saveRun(run, root = stateRoot()) {
   const folder = runFolder(run.id, root);
   atomic(join(folder, "summary.json"), run);
   const { tests, files, ...brief } = run;
-  atomic(join(folder, "brief.json"), { ...brief, tests: [], files: [] });
+  atomic(join(folder, "brief.json"), {
+    ...brief,
+    comparisonFiles: [...new Set(files.map((f) => f.file))],
+    tests: [],
+    files: [],
+  });
 }
 export function readRun(id, workspace, root = stateRoot(), brief = false) {
   const folder = runFolder(id, root);

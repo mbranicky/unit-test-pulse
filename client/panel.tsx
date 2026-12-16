@@ -267,13 +267,13 @@ export function PulsePanel({
                 runId={run.id}
                 colors={colors}
                 onOpen={() => setSelected((previous) => previous ?? run.id)}
-                onTest={(id) => {
-                  void details(id);
+                onTest={(id, sourceRunId) => {
+                  void details(id, undefined, undefined, sourceRunId);
                 }}
-                onLogs={(id) =>
+                onLogs={(id, sourceRunId) =>
                   setDetail({
                     title: "Test logs",
-                    logs: { runId: run.id, testId: id },
+                    logs: { runId: sourceRunId ?? run.id, testId: id },
                   })
                 }
               />
@@ -331,6 +331,7 @@ export function PulsePanel({
             {data.runs.map((item) => (
               <Pressable
                 key={item.id}
+                testID={`pulse-history-${item.id}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: item.id === run?.id }}
                 onPress={() => {
@@ -485,6 +486,9 @@ export function PulsePanel({
               workspaceId={workspaceId}
               hostId={host.id}
               colors={colors}
+              failedCount={run.failed}
+              flakyCount={run.flaky}
+              context={run.rerunContext}
               target={
                 rerunTarget?.runId === run.id
                   ? rerunTarget.selection
@@ -565,7 +569,12 @@ export function PulsePanel({
                               : value[0].toUpperCase() + value.slice(1)
                           }
                           colors={colors}
-                          badge={query.data?.categoryCounts[value]}
+                          badge={
+                            value !== "all" &&
+                            (query.data?.categoryCounts[value] ?? 0) > 0
+                              ? query.data?.categoryCounts[value]
+                              : undefined
+                          }
                           badgeNotice={
                             query.data?.categoryCounts.complete
                               ? undefined

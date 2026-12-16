@@ -20,6 +20,9 @@ export function RerunControls({
   workspaceId,
   hostId,
   colors,
+  failedCount,
+  flakyCount,
+  context,
   target,
   onRun,
   onPin,
@@ -30,6 +33,9 @@ export function RerunControls({
   workspaceId: string;
   hostId: string;
   colors: Colors;
+  failedCount: number;
+  flakyCount: number;
+  context?: { available: boolean; reason: string | null };
   target?: Selection;
   onRun(id: string): void;
   onPin?(): void;
@@ -55,7 +61,7 @@ export function RerunControls({
   const preview = useQuery({
     queryKey: ["pulse-rerun-preview", hostId, workspaceId, runId, selection],
     queryFn: () => prepare({ workspaceId, runId, ...selection }),
-    enabled: !!selection,
+    enabled: !!selection && context?.available !== false,
     retry: false,
   });
   const job = useQuery({
@@ -83,29 +89,65 @@ export function RerunControls({
       setPending(false);
     }
   };
+  if (
+    failedCount + flakyCount === 0 &&
+    !selection &&
+    !target &&
+    !jobId &&
+    !error
+  )
+    return null;
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-        <Action
-          label="Review rerun failed tests"
-          colors={colors}
-          disabled={busy}
-          onPress={() => {
-            onPin?.();
-            setSelection({ kind: "failed" });
-          }}
-        />
-        <Action
-          label="Review rerun flaky tests"
-          colors={colors}
-          disabled={busy}
-          onPress={() => {
-            onPin?.();
-            setSelection({ kind: "flaky" });
-          }}
-        />
-      </View>
-      {selection ? (
+      {context?.available === false ? (
+        failedCount + flakyCount > 0 || selection ? (
+          <Text
+            style={{
+              color: colors.foregroundMuted,
+              fontSize: 12,
+              lineHeight: 18,
+            }}
+          >
+            Reruns unavailable · {context.reason}
+          </Text>
+        ) : null
+      ) : (
+        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+          {failedCount > 0 ? (
+            <Action
+              label="Review rerun failed tests"
+              colors={colors}
+              disabled={busy}
+              selected={
+                selection?.kind === "failed" &&
+                !selection.testId &&
+                !selection.fileId
+              }
+              onPress={() => {
+                onPin?.();
+                setSelection({ kind: "failed" });
+              }}
+            />
+          ) : null}
+          {flakyCount > 0 ? (
+            <Action
+              label="Review rerun flaky tests"
+              colors={colors}
+              disabled={busy}
+              selected={
+                selection?.kind === "flaky" &&
+                !selection.testId &&
+                !selection.fileId
+              }
+              onPress={() => {
+                onPin?.();
+                setSelection({ kind: "flaky" });
+              }}
+            />
+          ) : null}
+        </View>
+      )}
+      {selection && context?.available !== false ? (
         <View
           style={{
             padding: 12,
@@ -116,7 +158,14 @@ export function RerunControls({
           }}
         >
           <Text style={{ color: colors.foreground, fontWeight: "600" }}>
-            Review rerun · source {runId.slice(0, 8)}
+            {selection.testId
+              ? "Review test rerun"
+              : selection.fileId
+                ? "Review file rerun"
+                : selection.kind === "flaky"
+                  ? "Review flaky test rerun"
+                  : "Review failed test rerun"}{" "}
+            · source {runId.slice(0, 8)}
           </Text>
           {preview.isError ? (
             <Text style={{ color: colors.foreground }}>

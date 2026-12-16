@@ -37,6 +37,10 @@ const ui = load("../client/ui.tsx", {
   "react-native": native,
   "@getpaseo/plugin/client/react-native": { Icon: "Icon" },
 });
+const { ComparisonRunCard } = load("../client/comparison-run-card.tsx", {
+  "react-native": native,
+  "./ui": ui,
+});
 test("comparison chooses a baseline, keeps complete counts and opens diagnostics across pages", async (t) => {
   const ident = {
     id: "current",
@@ -44,6 +48,16 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
     branch: "feature",
     commit: "abc123",
     dirty: false,
+    status: "failed",
+    runner: "vitest",
+    runnerVersion: "5",
+    mode: "run",
+    files: ["tests/cart.test.js"],
+    filesKnown: true,
+    passed: 210,
+    failed: 125,
+    flaky: 0,
+    compatible: true,
   };
   let requests = [],
     target,
@@ -70,6 +84,9 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
     changes: [
       {
         kind: "newFailure",
+        baselineTestId: input.offset ? "earlier-last" : "earlier-first",
+        baselineStatus: "passed",
+        currentStatus: "failed",
         testId: input.offset ? "target-last" : "target-first",
         file: "/p/cart.test.js",
         title: input.offset ? "Last failure" : "First failure",
@@ -89,6 +106,7 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
     },
     "../shared/rpc": { comparison: {} },
     "./ui": ui,
+    "./comparison-run-card": { ComparisonRunCard },
     "./detail-modal": {
       DetailModal: (props) =>
         React.createElement("DetailModal", {
@@ -111,8 +129,8 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
           hostId: "h",
           runId: "current",
           colors: {},
-          onTest: (id) => (target = id),
-          onLogs: (id) => (logs = id),
+          onTest: (id, source) => (target = [id, source]),
+          onLogs: (id, source) => (logs = [id, source]),
         }),
       ),
     );
@@ -148,19 +166,26 @@ test("comparison chooses a baseline, keeps complete counts and opens diagnostics
   await settle("Last failure");
   assert.equal(requests.at(-1).offset, 100);
   assert.match(text(), /Newly failing 125/);
-  await click("Details: Last failure");
-  assert.equal(target, "target-last");
+  await click("Earlier test details");
+  assert.deepEqual(target, ["earlier-last", "prior"]);
+  await click("Compare runs");
+  await settle("Last failure");
+  await click("Current test details");
+  assert.deepEqual(target, ["target-last", "current"]);
   assert.equal(renderer.root.findByType("DetailModal").props.open, false);
   await click("Compare runs");
   await settle("Last failure");
-  await click("Logs: Last failure");
-  assert.equal(logs, "target-last");
+  await click("Current test logs");
+  assert.deepEqual(logs, ["target-last", "current"]);
   await click("Compare runs");
   await settle("Last failure");
-  await click("Choose baseline");
+  await click("Change earlier run");
+  await settle("Selected");
   const button = renderer.root
     .findAllByType("Pressable")
-    .find((n) => n.props.accessibilityLabel?.startsWith("Compare with older"));
+    .find((n) =>
+      n.props.accessibilityLabel?.startsWith("Use earlier run older"),
+    );
   await act(async () => button.props.onPress({ stopPropagation() {} }));
   await settle("Different captured command");
   assert.equal(requests.at(-1).offset, 0);

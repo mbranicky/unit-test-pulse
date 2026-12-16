@@ -39,6 +39,9 @@ const fileSchema = z.object({
   errors: z.array(error),
 });
 export const runSchema = z.object({
+  rerunContext: z
+    .object({ available: z.boolean(), reason: z.string().nullable() })
+    .optional(),
   context: z
     .object({
       fingerprint: z.string().nullable(),
@@ -241,11 +244,22 @@ const runIdentity = z.object({
   branch: z.string().nullable(),
   commit: z.string().nullable(),
   dirty: z.boolean().nullable(),
+  status: z.string(),
+  runner: z.string(),
+  runnerVersion: z.string(),
+  mode: z.string(),
+  files: z.array(z.string()),
+  filesKnown: z.boolean(),
+  passed: z.number(),
+  failed: z.number(),
+  flaky: z.number(),
+  compatible: z.boolean(),
 });
 export const comparison = defineRpc({
   name: "comparison.read",
   input: identity.extend({
     baselineId: z.string().optional(),
+    includeChoices: z.boolean().default(false),
     offset: z.number().int().min(0).default(0),
   }),
   output: z.object({
@@ -269,6 +283,10 @@ export const comparison = defineRpc({
         file: z.string(),
         title: z.string(),
         runId: z.string(),
+        baselineTestId: z.string().optional(),
+        project: z.string().optional(),
+        currentStatus: z.string().optional(),
+        baselineStatus: z.string().optional(),
       }),
     ),
     excluded: z.array(

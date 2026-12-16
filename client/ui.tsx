@@ -191,6 +191,7 @@ export function ToolbarButton({
       }}
       style={({ pressed }) => ({
         opacity: disabled ? 0.5 : 1,
+        zIndex: hover || focus ? 2 : 0,
         width: 36,
         height: 40,
         alignItems: "center",

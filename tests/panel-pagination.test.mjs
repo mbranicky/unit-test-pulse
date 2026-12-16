@@ -1,3 +1,5 @@
+import * as compareHelpers from "../server/compare.mjs";
+import * as replayHelpers from "../server/replay.mjs";
 import * as activityHelpers from "../shared/activity.mjs";
 import * as failureHelpers from "../server/failures.mjs";
 import test from "node:test";
@@ -136,6 +138,8 @@ async function render(t, run = fixture()) {
       readRun: (id) => state.runs.find((r) => r.id === id),
     },
     "./server/failures.mjs": failureHelpers,
+    "./server/replay.mjs": replayHelpers,
+    "./server/compare.mjs": compareHelpers,
     "./server/source.mjs": {},
     "./server/test-source.mjs": {},
     "./server/report.mjs": {},
@@ -300,6 +304,21 @@ async function render(t, run = fixture()) {
       );
   return {
     state,
+    readComparison: async (input) =>
+      contracts.comparison.output.parse(
+        await handlers.get(contracts.comparison)(
+          contracts.comparison.input.parse(input),
+          {
+            paseo: {
+              workspaces: {
+                ref: () => ({
+                  refresh: async () => ({ workspaceDirectory: "/project" }),
+                }),
+              },
+            },
+          },
+        ),
+      ),
     requests,
     diagnosticRequests,
     sourceRequests,
@@ -564,7 +583,7 @@ test("category badges cover all pages, retries and scoped search before filterin
       .findAllByType("Pressable")
       .map((n) => n.props.accessibilityLabel);
   for (const label of [
-    "All, 425 tests",
+    "All",
     "Failed, 1 tests",
     "Flaky, 1 tests",
     "Skipped / Todo, 2 tests",
@@ -572,7 +591,7 @@ test("category badges cover all pages, retries and scoped search before filterin
     assert.ok(labels().includes(label), label);
   await h.click("Failed");
   assert.deepEqual(h.files(), ["file-401"]);
-  assert.ok(labels().includes("All, 425 tests"));
+  assert.ok(labels().includes("All"));
   await h.click("Flaky");
   assert.deepEqual(h.files(), ["file-402"]);
   await h.click("Skipped / Todo");
@@ -581,10 +600,10 @@ test("category badges cover all pages, retries and scoped search before filterin
   const input = h.renderer.root.findByType("TextInput");
   await act(async () => input.props.onChangeText("case-402"));
   await h.settle(
-    () => h.queryClient.isFetching() === 0 && labels().includes("All, 1 tests"),
+    () => h.queryClient.isFetching() === 0 && labels().includes("All"),
   );
   assert.equal(h.renderer.root.findByType("TextInput"), input);
-  assert.ok(labels().includes("Failed, 0 tests"));
+  assert.ok(labels().includes("Failed"));
   assert.ok(labels().includes("Flaky, 1 tests"));
 });
 
@@ -601,10 +620,7 @@ test("live badges refresh without navigation resets and mark incomplete collecti
   });
   await h.settle();
   assert.equal(h.footer(), "51 matching files · page 2");
-  assert.equal(
-    h.buttons("All")[0].props.accessibilityLabel,
-    "All, 52 tests, captured so far; collection incomplete",
-  );
+  assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All");
   assert.equal(
     h.buttons("Failed")[0].props.accessibilityLabel,
     "Failed, 1 tests, captured so far; collection incomplete",
@@ -614,7 +630,7 @@ test("live badges refresh without navigation resets and mark incomplete collecti
     await h.queryClient.invalidateQueries();
   });
   await h.settle();
-  assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All, 52 tests");
+  assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All");
 });
 
 test("live panel refreshes keep exactly one rerun and one comparison contribution", async (t) => {
@@ -942,5 +958,77 @@ test("run tools live in the right toolbar and pinning a dialog preserves page an
   assert.equal(
     h.renderer.root.findByType("ReportControls").props.runId,
     run.id,
+  );
+});
+
+test("comparison cards retain full file metadata and both source identities while omitting unrelated projects", async (t) => {
+  const current = fixture(1);
+  current.id = "a".repeat(32);
+  current.context = {
+    fingerprint: "scope",
+    branch: "main",
+    commit: "abc",
+    dirty: false,
+    notice: "Captured scope",
+  };
+  current.tests[0].status = "failed";
+  current.failed = 1;
+  current.passed = 0;
+  const earlier = {
+      ...fixture(1),
+      id: "b".repeat(32),
+      startedAt: "2025-01-01T00:00:00Z",
+      context: { ...current.context },
+    },
+    other = { ...earlier, id: "c".repeat(32), projectRoot: "/other" };
+  const h = await render(t, current);
+  h.state.runs.push(earlier, other);
+  const r = await h.readComparison({
+    workspaceId: "workspace-1",
+    runId: current.id,
+  });
+  assert.deepEqual(r.current.files, ["spec-0.test.ts"]);
+  assert.equal(r.current.filesKnown, true);
+  assert.equal(r.current.failed, 1);
+  assert.deepEqual(r.baseline.files, ["spec-0.test.ts"]);
+  assert.equal(r.baseline.filesKnown, true);
+  assert.equal(r.baselines.length, 1);
+  assert.equal(r.baselines[0].filesKnown, false);
+  const choices = await h.readComparison({
+    workspaceId: "workspace-1",
+    runId: current.id,
+    includeChoices: true,
+  });
+  assert.equal(choices.baselines[0].filesKnown, true);
+  assert.deepEqual(choices.baselines[0].files, ["spec-0.test.ts"]);
+  assert.equal(r.changes[0].file, "spec-0.test.ts");
+  assert.equal(r.changes[0].baselineTestId, earlier.tests[0].id);
+  assert.equal(r.changes[0].currentStatus, "failed");
+  assert.equal(r.changes[0].baselineStatus, "passed");
+  assert.equal(r.current.rerunContext, undefined);
+});
+
+test("All and zero categories have no visual badges while positive category counts remain scoped", async (t) => {
+  const run = fixture(3),
+    h = await render(t, run);
+  assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All");
+  assert.equal(h.buttons("Failed")[0].props.accessibilityLabel, "Failed");
+  assert.equal(h.buttons("Flaky")[0].props.accessibilityLabel, "Flaky");
+  assert.equal(
+    h.buttons("Skipped / Todo")[0].props.accessibilityLabel,
+    "Skipped / Todo",
+  );
+  run.tests[0].status = "failed";
+  await act(async () => h.queryClient.invalidateQueries());
+  await h.settle();
+  assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All");
+  assert.equal(
+    h.buttons("Failed")[0].props.accessibilityLabel,
+    "Failed, 1 tests",
+  );
+  assert.equal(h.buttons("Flaky")[0].props.accessibilityLabel, "Flaky");
+  assert.equal(
+    h.renderer.root.findByType("RerunControls").props.context.available,
+    false,
   );
 });

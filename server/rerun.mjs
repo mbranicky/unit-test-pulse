@@ -4,7 +4,7 @@ import { realpathSync, existsSync } from "node:fs";
 import { inside, listRuns, readRun } from "./store.mjs";
 import { stateRoot, discover } from "./environment.mjs";
 import { captureContext } from "./context.mjs";
-import { captureReplay, rerunSelection } from "./replay.mjs";
+import { captureReplay, rerunSelection, replayContext } from "./replay.mjs";
 export function prepareRerun(run, input = {}) {
   const result = rerunSelection(run, input),
     replay = run.replay;
@@ -20,9 +20,7 @@ export function prepareRerun(run, input = {}) {
   if (!replay?.available)
     return {
       ...base,
-      reason:
-        replay?.reason ||
-        "Safe replay context is unavailable for this historical run.",
+      reason: replayContext(run).reason,
       commands: [],
     };
   if (!existsSync(replay.nodeExecutable))
