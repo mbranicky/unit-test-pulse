@@ -127,6 +127,7 @@ async function render(t, run = fixture()) {
   const state = { runs: [run], exports: [] },
     requests = [],
     diagnosticRequests = [],
+    sourceRequests = [],
     handlers = new Map();
   const contribute = load("../index.server.ts", {
     "./shared/rpc": contracts,
@@ -203,7 +204,15 @@ async function render(t, run = fixture()) {
                   ? await state.report(input)
                   : { text: "Captured diagnostics" };
               }
-            : async () => ({}),
+            : contract === contracts.specSource
+              ? async (input) => {
+                  sourceRequests.push(input);
+                  return {
+                    file: input.file,
+                    text: "Current source for " + input.runId,
+                  };
+                }
+              : async () => ({}),
     },
     "../shared/rpc": contracts,
     "./ui": ui,
@@ -238,7 +247,9 @@ async function render(t, run = fixture()) {
           children: props.open ? props.children : null,
         }),
     },
-    "./source-preview": {},
+    "./source-preview": {
+      SourcePreview: (props) => React.createElement("SourcePreview", props),
+    },
     "./log-viewer": {},
   });
   const queryClient = new QueryClient({
@@ -291,6 +302,7 @@ async function render(t, run = fixture()) {
     state,
     requests,
     diagnosticRequests,
+    sourceRequests,
     queryClient,
     renderer,
     settle,
@@ -827,4 +839,74 @@ test("run reports preserve full scope while filtering and reveal saved files onl
   assert.equal(h.state.exports.length, 0);
   await act(async () => controls.props.onSaved("reports/batch.json"));
   assert.deepEqual(h.state.exports, ["reports/batch.json"]);
+});
+
+test("rerun from retained details keeps its source when a newer watch cycle becomes latest", async (t) => {
+  const original = fixture(1),
+    next = { ...fixture(1), id: "run-next", startedAt: "2099-01-01T00:00:00Z" };
+  const h = await render(t, original);
+  await act(async () =>
+    h.renderer.root.findByType(FileGroup).props.onTest(original.tests[0]),
+  );
+  await h.settle(
+    () => h.renderer.root.findAllByType("TestHistory").length === 1,
+  );
+  h.state.runs.unshift(next);
+  await act(async () => h.queryClient.invalidateQueries());
+  await h.settle(
+    () => h.renderer.root.findByType("RerunControls").props.runId === next.id,
+  );
+  await h.click("Review rerun this test");
+  await h.settle(
+    () =>
+      h.renderer.root.findAllByType("RerunControls").length === 1 &&
+      h.renderer.root.findByType("RerunControls").props.runId === original.id,
+  );
+  assert.equal(h.requests.at(-1).runId, original.id);
+  assert.equal(
+    h.renderer.root.findByType("RerunControls").props.target.testId,
+    original.tests[0].id,
+  );
+  await act(async () =>
+    h.renderer.root.findByType("RerunControls").props.onTargetConsumed(),
+  );
+  assert.equal(
+    h.renderer.root.findByType("RerunControls").props.target,
+    undefined,
+  );
+  await act(async () =>
+    h.renderer.root.findByType("RerunControls").props.onRun(next.id),
+  );
+  await h.settle(
+    () =>
+      h.renderer.root.findAllByType("RerunControls").length === 1 &&
+      h.renderer.root.findByType("RerunControls").props.runId === next.id,
+  );
+  assert.equal(
+    h.renderer.root.findByType("RerunControls").props.target,
+    undefined,
+  );
+});
+
+test("full-file preview from retained details keeps the original project scope after latest run changes", async (t) => {
+  const original = fixture(1),
+    next = { ...fixture(1), id: "run-next", startedAt: "2099-01-01T00:00:00Z" };
+  const h = await render(t, original);
+  h.state.report = async () => ({
+    text: "captured",
+    sourceNotice:"Current declaration preview unavailable",
+    sourceFile: original.files[0].file,
+  });
+  await act(async () =>
+    h.renderer.root.findByType(FileGroup).props.onTest(original.tests[0]),
+  );
+  await h.settle(() => h.buttons("Open full file").length === 1);
+  h.state.runs.unshift(next);
+  await act(async () => h.queryClient.invalidateQueries());
+  await h.settle(
+    () => h.renderer.root.findByType("RerunControls").props.runId === next.id,
+  );
+  await h.click("Open full file");
+  assert.equal(h.sourceRequests.at(-1).runId, original.id);
+  assert.equal(h.sourceRequests.at(-1).file, original.files[0].file);
 });

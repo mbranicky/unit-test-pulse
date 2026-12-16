@@ -8,6 +8,8 @@ Failures/flaky results link to the original diagnostics. Reports cap concise dia
 
 Copy Markdown/JSON awaits clipboard success. Save Markdown/JSON on host writes a new file to an explicitly entered workspace-relative folder; it does not overwrite existing reports or follow symlink destinations. Show export in Files reveals the saved file, where Paseo's Download action transfers it to the current device. This uses supported cross-platform APIs; it does not open a public URL or share externally. Saving within a Git worktree can create untracked files.
 
+Retained test/file details keep their original run as the source for reviewed reruns even if a newer watch cycle becomes latest.
+
 Verified with a real 50-suite/500-project selection across independent commands (failed, skipped and todo outcomes), a separately cancelled 50-suite plan, all six adapters, latest-attempt/retention/truncation/duration unit tests, functional copy/save/error/deduplication checks and private desktop export/download. The native download was byte-for-byte identical to the saved synthetic JSON. Desktop preview has 8 completed and 42 not-run suites, with clean, flaky, failed, skipped and todo results.
 
 ![Batch report](DEV-74-batch-report.png)
