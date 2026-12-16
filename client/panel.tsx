@@ -1,3 +1,4 @@
+import { RerunControls } from "./rerun-controls";
 import { RunComparison } from "./run-comparison";
 import { BatchProgress } from "./batch-progress";
 import { useEffect, useState } from "react";
@@ -27,6 +28,7 @@ import { DetailModal } from "./detail-modal";
 import { SourcePreview } from "./source-preview";
 import { LogViewer } from "./log-viewer";
 type Detail = {
+  selection?: { testId?: string; fileId?: string };
   title: string;
   text?: string;
   source?: { file: string; text: string };
@@ -62,7 +64,11 @@ export function PulsePanel({
     [offset, setOffset] = useState(0),
     [fileId, setFileId] = useState<string>(),
     [now, setNow] = useState(Date.now()),
-    [detail, setDetail] = useState<Detail | null>(null);
+    [detail, setDetail] = useState<Detail | null>(null),
+    [rerunTarget, setRerunTarget] = useState<{
+      testId?: string;
+      fileId?: string;
+    }>();
   const query = useQuery({
     queryKey: [
       "unit-test-pulse",
@@ -81,7 +87,9 @@ export function PulsePanel({
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[1] === host.id &&
       previousQuery.queryKey[2] === workspaceId &&
-      previousQuery.queryKey[3] === selected
+      (previousQuery.queryKey[3] === selected ||
+        (previousQuery.queryKey[3] === undefined &&
+          previousData?.selectedId === selected))
         ? previousData
         : undefined,
     refetchInterval: 2000,
@@ -100,6 +108,7 @@ export function PulsePanel({
   useEffect(() => {
     setSelected(undefined);
     setDetail(null);
+    setRerunTarget(undefined);
     setFileId(undefined);
   }, [host.id, workspaceId]);
   useEffect(() => {
@@ -127,6 +136,7 @@ export function PulsePanel({
           : selectedFileId
             ? "File details"
             : "Run report",
+        selection: { testId, fileId: selectedFileId },
         text: result.text,
         testSource: result.source,
         sourceNotice: result.sourceNotice,
@@ -309,8 +319,31 @@ export function PulsePanel({
         {run ? (
           <>
             <RunSummary run={run} colors={colors} now={now} />
+            {run.rerunOf ? (
+              <Action
+                label={`Open source run ${run.rerunOf.slice(0, 8)}`}
+                colors={colors}
+                onPress={() => setSelected(run.rerunOf!)}
+              />
+            ) : null}
+            <RerunControls
+              key={`rerun:${run.id}`}
+              runId={run.id}
+              workspaceId={workspaceId}
+              hostId={host.id}
+              colors={colors}
+              target={rerunTarget}
+              onPin={() => setSelected((previous) => previous ?? run.id)}
+              onRun={(id) => {
+                setSelected(id);
+                setFilter("all");
+                setSearch("");
+                setOffset(0);
+                setFileId(undefined);
+              }}
+            />
             <RunComparison
-              key={run.id}
+              key={`compare:${run.id}`}
               workspaceId={workspaceId}
               hostId={host.id}
               runId={run.id}
@@ -615,6 +648,21 @@ export function PulsePanel({
                 ) : null}
                 <Divider colors={colors} />
               </View>
+            ) : null}
+            {detail?.selection &&
+            (detail.selection.testId || detail.selection.fileId) ? (
+              <Action
+                label={
+                  detail.selection.testId
+                    ? "Review rerun this test"
+                    : "Review rerun this file"
+                }
+                colors={colors}
+                onPress={() => {
+                  setRerunTarget(detail.selection);
+                  setDetail(null);
+                }}
+              />
             ) : null}
             <Action
               label="Copy report"

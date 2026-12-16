@@ -84,6 +84,7 @@ export function launchMocha(payload, send) {
       cwd: payload.projectRoot,
       env: {
         ...process.env,
+        UNIT_TEST_PULSE_TARGET_FILE: payload.targetFile || "",
         UNIT_TEST_PULSE_MOCHA_JOURNAL: journal,
         UNIT_TEST_PULSE_MOCHA_PACKAGE: packageFile,
         UNIT_TEST_PULSE_MOCHA_WATCH: payload.watch ? "1" : "0",

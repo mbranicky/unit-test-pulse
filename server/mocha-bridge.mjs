@@ -1,4 +1,4 @@
-import { appendFileSync } from "node:fs";
+import { realpathSync, appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -32,8 +32,25 @@ if (process.env.MOCHA_WORKER_ID === undefined) {
       }
     };
   }
+  if (process.env.UNIT_TEST_PULSE_TARGET_FILE) {
+    const { realpathSync } = await import("node:fs");
+    const target = realpathSync(process.env.UNIT_TEST_PULSE_TARGET_FILE);
+    for (const name of ["loadFiles", "loadFilesAsync"]) {
+      const load = Mocha.prototype[name];
+      Mocha.prototype[name] = function (...args) {
+        this.files = this.files.filter((file) => realpathSync(file) === target);
+        return load.apply(this, args);
+      };
+    }
+  }
   const original = Mocha.prototype.run;
   Mocha.prototype.run = function (...args) {
+    if (process.env.UNIT_TEST_PULSE_TARGET_FILE)
+      this.files = this.files.filter(
+        (file) =>
+          realpathSync(file) ===
+          realpathSync(process.env.UNIT_TEST_PULSE_TARGET_FILE),
+      );
     const Reporter = this._reporter;
     // Attach before execution starts; return the existing reporter object so its
     // async done() callback and every reporter option retain native behavior.

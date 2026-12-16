@@ -169,7 +169,12 @@ async function render(t, run = fixture()) {
     "../shared/rpc": contracts,
     "./ui": ui,
     "./file-group": { FileGroup },
-    "./run-comparison": { RunComparison: () => null },
+    "./rerun-controls": {
+      RerunControls: (props) => React.createElement("RerunControls", props),
+    },
+    "./run-comparison": {
+      RunComparison: () => React.createElement("RunComparison"),
+    },
     "./batch-progress": { BatchProgress: () => null },
     "./setup": { AgentSetup: () => null },
     "./run-summary": { RunSummary: () => null },
@@ -529,4 +534,20 @@ test("live badges refresh without navigation resets and mark incomplete collecti
   });
   await h.settle();
   assert.equal(h.buttons("All")[0].props.accessibilityLabel, "All, 52 tests");
+});
+
+test("live panel refreshes keep exactly one rerun and one comparison contribution", async (t) => {
+  const run = fixture(30),
+    h = await render(t, run);
+  const control = h.renderer.root.findByType("RerunControls");
+  await act(async () => control.props.onPin());
+  await h.settle();
+  assert.equal(h.renderer.root.findByType("RerunControls"), control);
+  for (let i = 0; i < 10; i++) {
+    run.updatedAt = new Date(Date.now() + i).toISOString();
+    await act(async () => h.queryClient.invalidateQueries());
+    await h.settle();
+    assert.equal(h.renderer.root.findAllByType("RerunControls").length, 1);
+    assert.equal(h.renderer.root.findAllByType("RunComparison").length, 1);
+  }
 });
