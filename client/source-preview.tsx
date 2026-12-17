@@ -1,3 +1,5 @@
+import { useMemo, type ReactNode } from "react";
+import type { SourcePreviewData } from "../shared/rpc";
 import { Text, View } from "react-native";
 import {
   ScrollView,
@@ -9,13 +11,12 @@ import { ActionRow, Action, type Colors } from "./ui";
 export function SourcePreview({
   file,
   text,
+  spans,
   colors,
   startLine = 1,
   endLine,
   onOpenFile,
-}: {
-  file: string;
-  text: string;
+}: SourcePreviewData & {
   colors: Colors;
   startLine?: number;
   endLine?: number;
@@ -23,6 +24,40 @@ export function SourcePreview({
 }) {
   const toast = useToast();
   const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const code = useMemo(() => {
+    const value = text.replace(/\r\n/g, "\n");
+    if (!spans?.length) return value;
+    const palette = {
+      keyword: colors.accent,
+      type: colors.accent,
+      call: colors.statusWarning,
+      test: colors.accent,
+      string: colors.statusSuccess,
+      number: colors.statusWarning,
+      comment: colors.foregroundMuted,
+    };
+    const pieces: ReactNode[] = [];
+    let offset = 0;
+    for (const [start, end, role] of spans) {
+      if (start < offset || start >= end || end > value.length) return value;
+      if (start > offset) pieces.push(value.slice(offset, start));
+      pieces.push(
+        <Text
+          key={start}
+          style={{
+            color: palette[role],
+            fontWeight: role === "test" ? "600" : "400",
+            fontStyle: role === "comment" ? "italic" : "normal",
+          }}
+        >
+          {value.slice(start, end)}
+        </Text>,
+      );
+      offset = end;
+    }
+    pieces.push(value.slice(offset));
+    return pieces;
+  }, [text, spans, colors]);
   return (
     <View style={{ gap: 12 }}>
       <Text
@@ -86,7 +121,7 @@ export function SourcePreview({
             lineHeight: 19,
           }}
         >
-          {lines.join("\n")}
+          {code}
         </Text>
       </ScrollView>
     </View>

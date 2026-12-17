@@ -1,3 +1,4 @@
+import * as highlightHelpers from "../server/highlight.mjs";
 import * as compareHelpers from "../server/compare.mjs";
 import * as replayHelpers from "../server/replay.mjs";
 import * as activityHelpers from "../shared/activity.mjs";
@@ -142,6 +143,7 @@ async function render(t, run = fixture()) {
     "./server/compare.mjs": compareHelpers,
     "./server/source.mjs": {},
     "./server/test-source.mjs": {},
+    "./server/highlight.mjs": highlightHelpers,
     "./server/report.mjs": {},
     "./server/runtime": {
       installHelper: async () => "/helper",

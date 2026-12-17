@@ -24,7 +24,8 @@ import {
 } from "./shared/rpc";
 import { listRuns, readRun, readLogs } from "./server/store.mjs";
 import { readSource } from "./server/source.mjs";
-import { readTestSource } from "./server/test-source.mjs";
+import { highlight } from "./server/highlight.mjs";
+import { loadParser, readTestSource } from "./server/test-source.mjs";
 import { failureText } from "./server/report.mjs";
 import { installHelper, findPluginDirectory } from "./server/runtime";
 import {
@@ -413,12 +414,14 @@ export default function contribute(server: PluginServerContext) {
       : undefined;
     if (input.testId) {
       try {
-        source = await readTestSource(
+        const pluginDirectory = await findPluginDirectory();
+        const snippet = await readTestSource(
           run,
           input.testId,
           workspace,
-          await findPluginDirectory(),
+          pluginDirectory,
         );
+        source = highlight(snippet, () => loadParser(pluginDirectory));
       } catch (error) {
         sourceNotice = `Test source unavailable: ${error instanceof Error ? error.message : String(error)}`;
       }
@@ -436,7 +439,15 @@ export default function contribute(server: PluginServerContext) {
   });
   server.handle(specSource, async (input, { paseo }) => {
     const workspace = await directory(paseo, input.workspaceId);
-    return readSource(readRun(input.runId, workspace), input.file, workspace);
+    const source = await readSource(
+      readRun(input.runId, workspace),
+      input.file,
+      workspace,
+    );
+    const pluginDirectory = await findPluginDirectory().catch(() => undefined);
+    return pluginDirectory
+      ? highlight(source, () => loadParser(pluginDirectory))
+      : source;
   });
   server.handle(skillStatus, async () =>
     readSkill(await findPluginDirectory()),

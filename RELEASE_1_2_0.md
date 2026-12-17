@@ -1,6 +1,6 @@
 # Unit Test Pulse 1.2.0 feature guide
 
-Version **1.2.0**. Features were delivered through reviewed PRs and verified using a separate Paseo 0.21.5 daemon and desktop profile with generated fixtures. The report controls were refined together during maintainer review.
+Features introduced in **1.2.0**, with interface screenshots refreshed for **1.2.1**. Features were delivered through reviewed PRs and verified using a separate Paseo 0.21.5 daemon and desktop profile with generated fixtures. The report controls were refined together during maintainer review.
 
 ## Category count badges — DEV-62
 
@@ -8,7 +8,7 @@ Failed, Flaky and Skipped / Todo show nonzero full scoped counts across file pag
 
 [PR #19](https://github.com/mbranicky/unit-test-pulse/pull/19) · [Behavior and checks](docs/features/DEV-62.md)
 
-![Category badges](docs/features/DEV-77-badges.png)
+![Category badges](docs/features/DEV-62-category-counts.png)
 
 ## Explicit multi-command batches — DEV-60
 
@@ -24,7 +24,7 @@ Compare compatible captured configurations to find new/persistent failures, clea
 
 [PR #21](https://github.com/mbranicky/unit-test-pulse/pull/21) · [Behavior and checks](docs/features/DEV-69.md)
 
-![Run comparison](docs/features/DEV-77-comparison.png)
+![Run comparison](assets/comparison.png)
 
 ## Reviewed targeted reruns — DEV-70
 
@@ -72,7 +72,7 @@ The top-right toolbar now matches Cypress Pulse: Compare, Run details, Settings,
 
 [Behavior and checks](docs/features/DEV-76.md)
 
-![Compact run toolbar](docs/features/DEV-76-toolbar.png)
+![Compact run toolbar](assets/failure.png)
 
 ![Consolidated run details](assets/run-report.png)
 
@@ -82,7 +82,7 @@ Comparison now follows Cypress Pulse with identifiable Earlier/Current cards and
 
 [Behavior and checks](docs/features/DEV-77.md)
 
-![Comparison cards](docs/features/DEV-77-comparison.png)
+![Comparison cards](assets/comparison.png)
 
 ## Report controls review
 

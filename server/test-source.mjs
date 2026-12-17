@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 // Paseo bundles server modules as ESM. Load the compiler from the installed
 // plugin so its CommonJS filesystem globals retain their native Node context.
-const loadParser = (directory) =>
+export const loadParser = (directory) =>
   createRequire(directory ? join(directory, "package.json") : import.meta.url)(
     "typescript",
   );
