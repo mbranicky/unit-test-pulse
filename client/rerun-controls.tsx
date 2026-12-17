@@ -8,7 +8,7 @@ import {
   rerunStatus,
   rerunCancel,
 } from "../shared/rpc";
-import { Action, type Colors, basename } from "./ui";
+import { ActionRow, Action, type Colors, basename } from "./ui";
 type Selection = {
   kind?: "failed" | "flaky";
   testId?: string;
@@ -112,10 +112,12 @@ export function RerunControls({
           </Text>
         ) : null
       ) : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        <ActionRow>
           {failedCount > 0 ? (
             <Action
               label="Review rerun failed tests"
+              icon="RotateCw"
+              outlined
               colors={colors}
               disabled={busy}
               selected={
@@ -132,6 +134,8 @@ export function RerunControls({
           {flakyCount > 0 ? (
             <Action
               label="Review rerun flaky tests"
+              icon="RotateCw"
+              outlined
               colors={colors}
               disabled={busy}
               selected={
@@ -145,7 +149,7 @@ export function RerunControls({
               }}
             />
           ) : null}
-        </View>
+        </ActionRow>
       )}
       {selection && context?.available !== false ? (
         <View
@@ -202,23 +206,26 @@ export function RerunControls({
                   {preview.data.reason}
                 </Text>
               ) : null}
-              {preview.data.requiresFileFallback ? (
-                <Action
-                  label="Review entire files instead"
-                  colors={colors}
-                  disabled={busy}
-                  onPress={() =>
-                    setSelection({ ...selection, fileFallback: true })
-                  }
-                />
-              ) : null}
-              <View style={{ flexDirection: "row" }}>
+              <ActionRow testID="pulse-rerun-review-actions">
+                {preview.data.requiresFileFallback ? (
+                  <Action
+                    label="Review entire files instead"
+                    icon="Files"
+                    outlined
+                    colors={colors}
+                    disabled={busy}
+                    onPress={() =>
+                      setSelection({ ...selection, fileFallback: true })
+                    }
+                  />
+                ) : null}
                 {!preview.data.reason &&
                 !preview.data.requiresFileFallback &&
                 preview.data.commands.length ? (
                   <Action
                     label="Launch reviewed rerun"
                     icon="Play"
+                    outlined
                     colors={colors}
                     disabled={busy}
                     onPress={() => {
@@ -228,11 +235,13 @@ export function RerunControls({
                 ) : null}
                 <Action
                   label="Close rerun review"
+                  icon="X"
+                  outlined
                   colors={colors}
                   disabled={busy}
                   onPress={() => setSelection(undefined)}
                 />
-              </View>
+              </ActionRow>
             </>
           ) : (
             <Text style={{ color: colors.foregroundMuted }}>
@@ -250,11 +259,15 @@ export function RerunControls({
         </Text>
       ) : null}
       {job.isError ? (
-        <Action
-          label="Dismiss unavailable rerun controls"
-          colors={colors}
-          onPress={() => setJobId(undefined)}
-        />
+        <View style={{ alignSelf: "flex-start" }}>
+          <Action
+            label="Dismiss unavailable rerun controls"
+            icon="X"
+            outlined
+            colors={colors}
+            onPress={() => setJobId(undefined)}
+          />
+        </View>
       ) : null}
       {job.data ? (
         <View style={{ gap: 4 }}>
@@ -265,25 +278,31 @@ export function RerunControls({
           {job.data.error ? (
             <Text style={{ color: colors.statusDanger }}>{job.data.error}</Text>
           ) : null}
-          {job.data.status === "running" ? (
-            <Action
-              label="Cancel this rerun"
-              colors={colors}
-              onPress={() => {
-                void cancel({ workspaceId, jobId: jobId! })
-                  .then(() => job.refetch())
-                  .catch((e) => setError(String(e)));
-              }}
-            />
-          ) : null}
-          {job.data.runIds.map((id) => (
-            <Action
-              key={id}
-              label={`Open rerun ${id.slice(0, 8)}`}
-              colors={colors}
-              onPress={() => onRun(id)}
-            />
-          ))}
+          <ActionRow>
+            {job.data.status === "running" ? (
+              <Action
+                label="Cancel this rerun"
+                icon="Square"
+                outlined
+                colors={colors}
+                onPress={() => {
+                  void cancel({ workspaceId, jobId: jobId! })
+                    .then(() => job.refetch())
+                    .catch((e) => setError(String(e)));
+                }}
+              />
+            ) : null}
+            {job.data.runIds.map((id) => (
+              <Action
+                key={id}
+                icon="ArrowUpRight"
+                outlined
+                label={`Open rerun ${id.slice(0, 8)}`}
+                colors={colors}
+                onPress={() => onRun(id)}
+              />
+            ))}
+          </ActionRow>
         </View>
       ) : null}
     </View>

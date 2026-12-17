@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
@@ -55,6 +55,28 @@ export function StatusIcon({
     <Icon name={statusIcon(status)} size={size} color={color} />
   );
 }
+/** Related actions stay content-sized and wrap together instead of stretching in a column. */
+export function ActionRow({
+  children,
+  testID,
+}: {
+  children: ReactNode;
+  testID?: string;
+}) {
+  return (
+    <View
+      testID={testID}
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: 8,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
 export function Action({
   label,
   icon,
@@ -103,7 +125,8 @@ export function Action({
       style={({ pressed }) => ({
         minHeight: 40,
         minWidth: 40,
-        ...(outlined ? { maxWidth: "100%" as const } : {}),
+        alignSelf: "flex-start",
+        maxWidth: "100%",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
@@ -131,7 +154,7 @@ export function Action({
         <Text
           style={{
             color: primary ? colors.accentForeground : colors.foreground,
-            ...(outlined ? { flexShrink: 1 } : {}),
+            flexShrink: 1,
             fontSize: 12,
             fontWeight: selected || primary ? "600" : "400",
           }}

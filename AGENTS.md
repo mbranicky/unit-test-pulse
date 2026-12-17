@@ -14,3 +14,5 @@
 - For every UI/design decision, apply the `unslop` skill. Use Cypress Pulse as the established reference and keep shared navigation, layout, and interaction patterns aligned.
 
 - During an active user review, accumulate refinements on one review branch. Wait for the user to finish the review and request a PR before creating one.
+
+- Use the shared `ActionRow` for related controls. Ordinary actions are content-sized and left-aligned; rows wrap as needed. Keep tabs flat and whole-card/file selectors intentionally full-width.

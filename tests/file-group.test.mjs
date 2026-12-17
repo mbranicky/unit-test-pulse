@@ -33,6 +33,7 @@ vm.runInNewContext(code, {
     if (name === "./ui")
       return {
         Action: "Action",
+        ActionRow: "View",
         basename: (file) => file.split("/").at(-1),
         tone: () => "#000000",
       };

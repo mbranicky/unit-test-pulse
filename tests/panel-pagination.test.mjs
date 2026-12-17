@@ -225,7 +225,8 @@ async function render(t, run = fixture()) {
     },
     "./file-group": { FileGroup },
     "./test-history": {
-      TestHistory: (props) => React.createElement("TestHistory", props),
+      TestHistory: (props) =>
+        React.createElement("TestHistory", props, props.renderActions?.(null)),
     },
     "./activity-summary": {
       ActivitySummary: (props) =>
@@ -923,6 +924,43 @@ test("full-file preview from retained details keeps the original project scope a
     () => h.renderer.root.findByType("RerunControls").props.runId === next.id,
   );
   await h.click("Open full file");
+  assert.equal(h.sourceRequests.at(-1).runId, original.id);
+  assert.equal(h.sourceRequests.at(-1).file, original.files[0].file);
+});
+
+test("source toolbar opens the full file from its retained run without a duplicate fallback action", async (t) => {
+  const original = fixture(1),
+    next = { ...fixture(1), id: "run-next", startedAt: "2099-01-01T00:00:00Z" };
+  const h = await render(t, original);
+  h.state.report = async () => ({
+    text: "captured",
+    sourceFile: original.files[0].file,
+    source: {
+      file: original.files[0].file,
+      text: "test('example', () => {})",
+      startLine: 1,
+      endLine: 1,
+    },
+  });
+  await act(async () =>
+    h.renderer.root.findByType(FileGroup).props.onTest(original.tests[0]),
+  );
+  await h.settle(
+    () => h.renderer.root.findAllByType("SourcePreview").length === 1,
+  );
+  assert.equal(
+    typeof h.renderer.root.findByType("SourcePreview").props.onOpenFile,
+    "function",
+  );
+  assert.equal(h.buttons("Open full file").length, 0);
+  h.state.runs.unshift(next);
+  await act(async () => h.queryClient.invalidateQueries());
+  await h.settle(
+    () => h.renderer.root.findByType("RerunControls").props.runId === next.id,
+  );
+  await act(async () =>
+    h.renderer.root.findByType("SourcePreview").props.onOpenFile(),
+  );
   assert.equal(h.sourceRequests.at(-1).runId, original.id);
   assert.equal(h.sourceRequests.at(-1).file, original.files[0].file);
 });
