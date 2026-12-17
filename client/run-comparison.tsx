@@ -4,7 +4,14 @@ import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { comparison } from "../shared/rpc";
-import { Action, ToolbarButton, Divider, type Colors, basename } from "./ui";
+import {
+  ActionRow,
+  Action,
+  ToolbarButton,
+  Divider,
+  type Colors,
+  basename,
+} from "./ui";
 import { DetailModal } from "./detail-modal";
 import { ComparisonRunCard } from "./comparison-run-card";
 const labels: Record<string, string> = {
@@ -104,14 +111,7 @@ export function RunComparison({
                   heading="Current run"
                 />
               </View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
+              <ActionRow>
                 <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>
                   {d.baseline?.compatible
                     ? "Same configuration and selection"
@@ -121,13 +121,14 @@ export function RunComparison({
                 </Text>
                 {d.baselines.length > 1 ? (
                   <Action
+                    outlined
                     label={choices ? "Close list" : "Change earlier run"}
                     icon={choices ? "ChevronUp" : "ChevronDown"}
                     colors={colors}
                     onPress={() => setChoices(!choices)}
                   />
                 ) : null}
-              </View>
+              </ActionRow>
               {choices ? (
                 <ScrollView
                   style={{ maxHeight: 280 }}
@@ -205,15 +206,10 @@ export function RunComparison({
                               ? ` · ${c.baselineStatus} → ${c.currentStatus}`
                               : ""}
                           </Text>
-                          <View
-                            style={{
-                              flexDirection: "row",
-                              flexWrap: "wrap",
-                              alignItems: "center",
-                            }}
-                          >
+                          <ActionRow>
                             {c.baselineTestId && d.baseline ? (
                               <Action
+                                outlined
                                 label="Earlier test details"
                                 icon="FileText"
                                 colors={colors}
@@ -223,6 +219,7 @@ export function RunComparison({
                               />
                             ) : null}
                             <Action
+                              outlined
                               label="Current test details"
                               icon="FileText"
                               colors={colors}
@@ -234,7 +231,7 @@ export function RunComparison({
                               colors={colors}
                               onPress={() => inspect(c.testId, runId, true)}
                             />
-                          </View>
+                          </ActionRow>
                         </View>
                       ))}
                       {d.excluded.length ? (
@@ -253,9 +250,11 @@ export function RunComparison({
                             .join("\n")}
                         </Text>
                       ) : null}
-                      <View style={{ flexDirection: "row" }}>
+                      <ActionRow>
                         {offset > 0 ? (
                           <Action
+                            outlined
+                            icon="ChevronLeft"
                             label="Previous changes"
                             colors={colors}
                             onPress={() => setOffset(Math.max(0, offset - 100))}
@@ -263,12 +262,14 @@ export function RunComparison({
                         ) : null}
                         {d.next !== null ? (
                           <Action
+                            outlined
+                            icon="ChevronRight"
                             label="Next changes"
                             colors={colors}
                             onPress={() => setOffset(d.next!)}
                           />
                         ) : null}
-                      </View>
+                      </ActionRow>
                     </>
                   )}
                 </>

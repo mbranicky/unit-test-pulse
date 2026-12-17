@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PulseFile, PulseTest } from "../shared/rpc";
-import { Action, basename, tone, type Colors } from "./ui";
+import { ActionRow, Action, basename, tone, type Colors } from "./ui";
 import { TestRow } from "./test-row";
 export function FileGroup({
   file,
@@ -161,6 +161,8 @@ export function FileGroup({
                 {file.errors[0].message}
               </Text>
               <Action
+                outlined
+                icon="FileWarning"
                 label="File failure details"
                 colors={colors}
                 onPress={onDetails}
@@ -183,21 +185,24 @@ export function FileGroup({
                 onLogs={() => onLogs(test)}
               />
             ))}
-          {file.total > tests.length ? (
+          <ActionRow>
+            {file.total > tests.length ? (
+              <Action
+                outlined
+                icon="List"
+                label={`Show ${file.total} tests in this file`}
+                colors={colors}
+                onPress={onLoad}
+              />
+            ) : null}
             <Action
-              label={`Show ${file.total} tests in this file`}
-              colors={colors}
-              onPress={onLoad}
-            />
-          ) : null}
-          <View style={{ alignItems: "flex-start" }}>
-            <Action
+              outlined
               label="File logs"
               icon="Logs"
               colors={colors}
               onPress={() => onLogs()}
             />
-          </View>
+          </ActionRow>
         </View>
       ) : null}
     </View>

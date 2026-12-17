@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { testHistory } from "../shared/rpc";
-import { Action, type Colors } from "./ui";
+import { ActionRow, Action, type Colors } from "./ui";
 const labels: Record<string, string> = {
   cleanPass: "Clean pass",
   retryPass: "Passed after retry",
@@ -16,6 +16,7 @@ export function TestHistory({
   testId,
   colors,
   onExecution,
+  renderActions,
 }: {
   workspaceId: string;
   hostId: string;
@@ -23,6 +24,7 @@ export function TestHistory({
   testId: string;
   colors: Colors;
   onExecution(runId: string, testId: string): void;
+  renderActions?(historyAction: ReactNode): ReactNode;
 }) {
   const [open, setOpen] = useState(false),
     [offset, setOffset] = useState(0),
@@ -41,14 +43,22 @@ export function TestHistory({
     refetchInterval: open ? 2000 : false,
   });
   const d = q.data;
+  const toggle = (
+    <Action
+      label={open ? "Hide test history" : "Show test history"}
+      icon="History"
+      outlined
+      colors={colors}
+      onPress={() => setOpen(!open)}
+    />
+  );
   return (
     <View style={{ gap: 8 }}>
-      <Action
-        label={open ? "Hide test history" : "Show test history"}
-        icon="History"
-        colors={colors}
-        onPress={() => setOpen(!open)}
-      />
+      {renderActions ? (
+        renderActions(toggle)
+      ) : (
+        <View style={{ alignSelf: "flex-start" }}>{toggle}</View>
+      )}
       {open ? (
         <View
           style={{
@@ -109,6 +119,8 @@ export function TestHistory({
                     </Text>
                   ) : null}
                   <Action
+                    outlined
+                    icon="ArrowUpRight"
                     label={`Open execution ${e.runId.slice(0, 8)}`}
                     colors={colors}
                     onPress={() => onExecution(e.runId, e.testId)}
@@ -121,9 +133,11 @@ export function TestHistory({
                   ? `: ${[...new Set(d.excluded.map((e) => e.reason))].join(" ")}`
                   : ""}
               </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+              <ActionRow>
                 {offset > 0 ? (
                   <Action
+                    outlined
+                    icon="ChevronLeft"
                     label="Previous executions"
                     colors={colors}
                     onPress={() => setOffset(Math.max(0, offset - 20))}
@@ -131,12 +145,14 @@ export function TestHistory({
                 ) : null}
                 {d.next !== null ? (
                   <Action
+                    outlined
+                    icon="ChevronRight"
                     label="Next executions"
                     colors={colors}
                     onPress={() => setOffset(d.next!)}
                   />
                 ) : null}
-              </View>
+              </ActionRow>
             </>
           ) : (
             <Text style={{ color: colors.foregroundMuted }}>

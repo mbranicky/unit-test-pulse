@@ -53,6 +53,8 @@ export function ActivitySummary({
       ) : null}
       {value.activeFiles.length > 3 ? (
         <Action
+          outlined
+          icon={all ? "ChevronUp" : "ChevronDown"}
           label={
             all
               ? "Show fewer active suites"

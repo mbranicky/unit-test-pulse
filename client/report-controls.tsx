@@ -10,7 +10,7 @@ import {
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { batchReport, saveBatchReport } from "../shared/rpc";
-import { Action, ToolbarButton, basename, type Colors } from "./ui";
+import { ActionRow, Action, ToolbarButton, basename, type Colors } from "./ui";
 import { DetailModal } from "./detail-modal";
 export function ReportControls({
   workspaceId,
@@ -108,6 +108,7 @@ export function ReportControls({
         />
       ) : (
         <Action
+          outlined
           label={batchId ? "Batch report" : "Export run report"}
           icon="FileText"
           colors={colors}
@@ -201,9 +202,7 @@ export function ReportControls({
                     the complete selected scope, independent of file filters and
                     pages.
                   </Text>
-                  <View
-                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                  >
+                  <ActionRow>
                     <Action
                       label="Refresh report"
                       icon="RefreshCw"
@@ -233,14 +232,12 @@ export function ReportControls({
                         setSaved(undefined);
                       }}
                     />
-                  </View>
+                  </ActionRow>
                   <Text style={{ color: colors.foregroundMuted }}>
                     Logs are optional and may contain sensitive data. Copy/save
                     acts only on your request and never shares externally.
                   </Text>
-                  <View
-                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                  >
+                  <ActionRow>
                     {(
                       [
                         "copy-markdown",
@@ -266,7 +263,7 @@ export function ReportControls({
                         onPress={() => void perform(kind)}
                       />
                     ))}
-                  </View>
+                  </ActionRow>
                   <Text style={{ color: colors.foregroundMuted }}>
                     Save destination on the selected daemon host, relative to
                     this workspace:

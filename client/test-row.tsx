@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PulseTest } from "../shared/rpc";
-import { Action, tone, StatusIcon, type Colors } from "./ui";
+import { ActionRow, Action, tone, StatusIcon, type Colors } from "./ui";
 export function TestRow({
   test,
   colors,
@@ -114,8 +114,9 @@ export function TestRow({
               {test.errors[0].message}
             </Text>
           ) : null}
-          <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+          <ActionRow>
             <Action
+              outlined
               label={
                 test.errors.length ? "Stack trace & details" : "Test details"
               }
@@ -123,8 +124,14 @@ export function TestRow({
               colors={colors}
               onPress={onDetails}
             />
-            <Action label="Logs" icon="Logs" colors={colors} onPress={onLogs} />
-          </View>
+            <Action
+              outlined
+              label="Logs"
+              icon="Logs"
+              colors={colors}
+              onPress={onLogs}
+            />
+          </ActionRow>
         </View>
       ) : null}
     </View>

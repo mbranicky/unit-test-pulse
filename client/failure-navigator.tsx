@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { failures, type FailureTarget } from "../shared/rpc";
-import { Action, type Colors, basename } from "./ui";
+import { ActionRow, Action, type Colors, basename } from "./ui";
 export function FailureNavigator({
   workspaceId,
   hostId,
@@ -56,15 +56,9 @@ export function FailureNavigator({
         Failure navigation · {fileId ? "selected file" : "all files"} in current
         search · includes file errors
       </Text>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 4,
-        }}
-      >
+      <ActionRow>
         <Action
+          outlined
           label="Previous failure"
           icon="ChevronLeft"
           colors={colors}
@@ -79,13 +73,14 @@ export function FailureNavigator({
             : `Failure ${index + 1} of ${targets.length}`}
         </Text>
         <Action
+          outlined
           label="Next failure"
           icon="ChevronRight"
           colors={colors}
           disabled={!targets.length || index === targets.length - 1}
           onPress={() => move(index + 1)}
         />
-      </View>
+      </ActionRow>
       {target ? (
         <Text style={{ color: colors.foreground }}>
           {target.kind === "file"

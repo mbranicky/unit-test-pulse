@@ -32,6 +32,7 @@ export function RunDiagnostics({
       ) : q.data ? (
         <>
           <Action
+            outlined
             label="Copy diagnostics"
             icon="Copy"
             colors={colors}

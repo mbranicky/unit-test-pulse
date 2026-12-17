@@ -2,7 +2,7 @@ import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { skillStatus, installSkill } from "../shared/rpc";
-import { Action, type Colors } from "./ui";
+import { ActionRow, Action, type Colors } from "./ui";
 
 export function AgentSetup({
   colors,
@@ -83,32 +83,37 @@ export function AgentSetup({
             .join("\n")}
         </Text>
       ) : null}
-      {actionable ? (
-        <View style={{ alignSelf: "flex-start" }}>
-          <Action
-            label={
-              mutation.isPending
-                ? "Installing…"
-                : status.state === "outdated"
-                  ? "Update skill"
-                  : "Install skill"
-            }
-            primary
-            colors={colors}
-            disabled={mutation.isPending}
-            onPress={() => mutation.mutate()}
-          />
-        </View>
-      ) : null}
-      {query.error ? (
-        <Action
-          label="Retry setup check"
-          colors={colors}
-          disabled={query.isFetching}
-          onPress={() => {
-            void query.refetch();
-          }}
-        />
+      {actionable || query.error ? (
+        <ActionRow>
+          {actionable ? (
+            <Action
+              label={
+                mutation.isPending
+                  ? "Installing…"
+                  : status.state === "outdated"
+                    ? "Update skill"
+                    : "Install skill"
+              }
+              icon={status.state === "outdated" ? "RefreshCw" : "Download"}
+              primary
+              colors={colors}
+              disabled={mutation.isPending}
+              onPress={() => mutation.mutate()}
+            />
+          ) : null}
+          {query.error ? (
+            <Action
+              outlined
+              icon="RefreshCw"
+              label="Retry setup check"
+              colors={colors}
+              disabled={query.isFetching}
+              onPress={() => {
+                void query.refetch();
+              }}
+            />
+          ) : null}
+        </ActionRow>
       ) : null}
       {query.error || mutation.error ? (
         <Text selectable style={{ color: colors.statusDanger, fontSize: 12 }}>

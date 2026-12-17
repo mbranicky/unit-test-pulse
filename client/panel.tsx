@@ -7,7 +7,7 @@ import type { FailureTarget } from "../shared/rpc";
 import { RerunControls } from "./rerun-controls";
 import { RunComparison } from "./run-comparison";
 import { BatchProgress } from "./batch-progress";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
   ScrollView,
@@ -27,6 +27,7 @@ import {
   TEST_PAGE_SIZE,
 } from "../shared/rpc";
 import {
+  ActionRow,
   Action,
   ToolbarButton,
   Divider,
@@ -227,6 +228,45 @@ export function PulsePanel({
   const revealExport = onRevealExport;
   const files = run?.files || [];
   const pageSize = viewedFileId ? TEST_PAGE_SIZE : FILE_PAGE_SIZE;
+  const renderDetailActions = (historyAction?: ReactNode) => (
+    <ActionRow testID="pulse-detail-actions">
+      {detail?.selection &&
+      (detail.selection.testId || detail.selection.fileId) ? (
+        <Action
+          label={
+            detail.selection.testId
+              ? "Review rerun this test"
+              : "Review rerun this file"
+          }
+          icon="RotateCw"
+          outlined
+          colors={colors}
+          onPress={() => {
+            const sourceId = detail.runId ?? run?.id;
+            if (!sourceId || !detail.selection) return;
+            setSelected(sourceId);
+            setRerunTarget({
+              runId: sourceId,
+              selection: detail.selection,
+            });
+            setDetail(null);
+          }}
+        />
+      ) : null}
+      {historyAction}
+      <Action
+        label="Copy report"
+        icon="Copy"
+        outlined
+        colors={colors}
+        onPress={() => {
+          void copyText(detail?.text || "")
+            .then(() => toast.show("Report copied"))
+            .catch(() => toast.error("Could not copy the report."));
+        }}
+      />
+    </ActionRow>
+  );
   return (
     <View
       testID="pulse-panel"
@@ -389,6 +429,8 @@ export function PulsePanel({
             ))}
             {selected ? (
               <Action
+                outlined
+                icon="ArrowDownToLine"
                 label="Follow latest run"
                 colors={colors}
                 onPress={() => {
@@ -475,6 +517,8 @@ export function PulsePanel({
             />
             {run.rerunOf ? (
               <Action
+                outlined
+                icon="ArrowUpLeft"
                 label={`Open source run ${run.rerunOf.slice(0, 8)}`}
                 colors={colors}
                 onPress={() => setSelected(run.rerunOf!)}
@@ -534,14 +578,7 @@ export function PulsePanel({
             ))}
             <Divider colors={colors} />
             <View style={{ gap: 10 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
+              <ActionRow>
                 <Text
                   style={{
                     flexGrow: 1,
@@ -590,7 +627,7 @@ export function PulsePanel({
                     )}
                   </ScrollView>
                 </View>
-              </View>
+              </ActionRow>
               {query.data && !query.data.categoryCounts.complete ? (
                 <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
                   * Captured so far · collection incomplete
@@ -614,6 +651,7 @@ export function PulsePanel({
               />
               {viewedFileId || navigationTarget ? (
                 <Action
+                  outlined
                   label="Show all files"
                   icon="ArrowLeft"
                   colors={colors}
@@ -694,14 +732,7 @@ export function PulsePanel({
                 </Text>
               ) : null}
             </View>
-            <View
-              style={{
-                flexDirection: "row",
-                gap: 8,
-                alignItems: "center",
-                flexWrap: "wrap",
-              }}
-            >
+            <ActionRow>
               <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>
                 {navigationTarget
                   ? "Focused failure · use failure navigation or Show all files"
@@ -709,6 +740,8 @@ export function PulsePanel({
               </Text>
               {!navigationTarget && offset > 0 ? (
                 <Action
+                  outlined
+                  icon="ChevronLeft"
                   label="Previous"
                   colors={colors}
                   onPress={() => setOffset(Math.max(0, offset - pageSize))}
@@ -718,12 +751,14 @@ export function PulsePanel({
               data?.next !== null &&
               data?.next !== undefined ? (
                 <Action
+                  outlined
+                  icon="ChevronRight"
                   label="Next"
                   colors={colors}
                   onPress={() => setOffset(data.next || 0)}
                 />
               ) : null}
-            </View>
+            </ActionRow>
           </>
         ) : (
           <View style={{ gap: 12 }}>
@@ -800,7 +835,17 @@ export function PulsePanel({
                   Test source
                 </Text>
                 {detail.testSource ? (
-                  <SourcePreview {...detail.testSource} colors={colors} />
+                  <SourcePreview
+                    {...detail.testSource}
+                    colors={colors}
+                    onOpenFile={
+                      detail.sourceFile
+                        ? () => {
+                            void preview(detail.sourceFile!, detail.runId);
+                          }
+                        : undefined
+                    }
+                  />
                 ) : (
                   <Text
                     style={{
@@ -812,9 +857,10 @@ export function PulsePanel({
                     {detail.sourceNotice}
                   </Text>
                 )}
-                {detail.sourceFile ? (
+                {detail.sourceFile && !detail.testSource ? (
                   <View style={{ alignSelf: "flex-start" }}>
                     <Action
+                      outlined
                       label="Open full file"
                       icon="FileCode"
                       colors={colors}
@@ -827,30 +873,10 @@ export function PulsePanel({
                 <Divider colors={colors} />
               </View>
             ) : null}
-            {detail?.selection &&
-            (detail.selection.testId || detail.selection.fileId) ? (
-              <Action
-                label={
-                  detail.selection.testId
-                    ? "Review rerun this test"
-                    : "Review rerun this file"
-                }
-                colors={colors}
-                onPress={() => {
-                  const sourceId = detail.runId ?? run?.id;
-                  if (!sourceId || !detail.selection) return;
-                  setSelected(sourceId);
-                  setRerunTarget({
-                    runId: sourceId,
-                    selection: detail.selection,
-                  });
-                  setDetail(null);
-                }}
-              />
-            ) : null}
             {detail?.selection?.testId && run ? (
               <TestHistory
                 key={`history:${detail.runId}:${detail.selection.testId}`}
+                renderActions={renderDetailActions}
                 workspaceId={workspaceId}
                 hostId={host.id}
                 runId={detail.runId ?? run.id}
@@ -864,17 +890,9 @@ export function PulsePanel({
                   void details(testId, undefined, "Test details", id);
                 }}
               />
-            ) : null}
-            <Action
-              label="Copy report"
-              icon="Copy"
-              colors={colors}
-              onPress={() => {
-                void copyText(detail?.text || "")
-                  .then(() => toast.show("Report copied"))
-                  .catch(() => toast.error("Could not copy the report."));
-              }}
-            />
+            ) : (
+              renderDetailActions()
+            )}
             <Text
               selectable
               style={{

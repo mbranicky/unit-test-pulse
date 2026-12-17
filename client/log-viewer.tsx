@@ -4,7 +4,7 @@ import { copyText, useToast } from "@getpaseo/plugin/client/react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { logs } from "../shared/rpc";
-import { Action, type Colors } from "./ui";
+import { ActionRow, Action, type Colors } from "./ui";
 export function LogViewer({
   workspaceId,
   hostId,
@@ -84,7 +84,7 @@ export function LogViewer({
           backgroundColor: colors.surface1,
         }}
       />
-      <View style={{ flexDirection: "row", gap: 3, flexWrap: "wrap" }}>
+      <ActionRow>
         {(
           [
             undefined,
@@ -101,6 +101,8 @@ export function LogViewer({
           />
         ))}
         <Action
+          icon={tail ? "Pause" : "ArrowDownToLine"}
+          outlined
           label={tail ? "Following latest" : "Follow latest"}
           colors={colors}
           selected={tail}
@@ -110,6 +112,7 @@ export function LogViewer({
           }}
         />
         <Action
+          outlined
           label="Copy page"
           icon="Copy"
           colors={colors}
@@ -127,7 +130,7 @@ export function LogViewer({
               .catch(() => toast.error("Could not copy logs."));
           }}
         />
-      </View>
+      </ActionRow>
       {query.error ? (
         <Text selectable style={{ color: colors.statusDanger }}>
           {query.error.message}
@@ -178,20 +181,24 @@ export function LogViewer({
           : "Showing up to 100 records per page."}
       </Text>
       {!tail ? (
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <ActionRow>
           <Action
+            outlined
+            icon="ChevronsLeft"
             label="Beginning"
             colors={colors}
             disabled={cursor === 0}
             onPress={() => setCursor(0)}
           />
           <Action
+            outlined
+            icon="ChevronRight"
             label="Next page"
             colors={colors}
             disabled={!query.data?.next}
             onPress={() => setCursor(query.data?.next || 0)}
           />
-        </View>
+        </ActionRow>
       ) : null}
     </View>
   );

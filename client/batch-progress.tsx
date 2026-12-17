@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { batches } from "../shared/rpc";
-import { Action, type Colors, basename } from "./ui";
+import { ActionRow, Action, type Colors, basename } from "./ui";
 export function BatchProgress({
   workspaceId,
   hostId,
@@ -78,8 +78,10 @@ export function BatchProgress({
           not run
         </Text>
       ) : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+      <ActionRow>
         <Action
+          outlined
+          icon="List"
           label={expanded ? "Hide batch suites" : "Inspect batch suites"}
           colors={colors}
           onPress={() => setExpanded(!expanded)}
@@ -88,6 +90,8 @@ export function BatchProgress({
           ? q.data!.batches.map((p) => (
               <Action
                 key={p.id}
+                icon="Layers"
+                outlined
                 label={p.name}
                 selected={p.id === b.id}
                 colors={colors}
@@ -95,16 +99,16 @@ export function BatchProgress({
               />
             ))
           : null}
-      </View>
-      <ReportControls
-        key={`batch-report:${b.id}`}
-        workspaceId={workspaceId}
-        hostId={hostId}
-        batchId={b.id}
-        colors={colors}
-        onExecution={onExecution}
-        onSaved={onSaved}
-      />
+        <ReportControls
+          key={`batch-report:${b.id}`}
+          workspaceId={workspaceId}
+          hostId={hostId}
+          batchId={b.id}
+          colors={colors}
+          onExecution={onExecution}
+          onSaved={onSaved}
+        />
+      </ActionRow>
       {expanded
         ? b.suites.map((s) => (
             <View
@@ -113,7 +117,7 @@ export function BatchProgress({
                 flexDirection: "row",
                 alignItems: "center",
                 flexWrap: "wrap",
-                gap: 6,
+                gap: 8,
               }}
             >
               <Text style={{ color: colors.foreground }}>
@@ -122,6 +126,8 @@ export function BatchProgress({
               </Text>
               {s.runId ? (
                 <Action
+                  outlined
+                  icon="ArrowUpRight"
                   label={`Open run for suite ${s.position}`}
                   colors={colors}
                   onPress={() => onRun(s.runId!)}
