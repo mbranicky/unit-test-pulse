@@ -8,4 +8,4 @@ New executions capture available branch/commit/dirty metadata and a command/conf
 
 Verified with real successive Vitest executions, all four transitions, configuration/selection/identity exclusions, 125-change UI pagination, baseline selection and actionable diagnostics/log links. The screenshot uses generated fixtures in the separate Paseo instance.
 
-![Run comparison](DEV-77-comparison.png)
+![Run comparison](../../assets/comparison.png)

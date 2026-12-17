@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.2.1
+
+- Match Cypress Pulse’s theme-aware syntax highlighting in full-file and individual test source previews, retaining original copy text, line numbers and bounded plain-text fallbacks.
+
+- Fix stretched and centered actions throughout the panel with content-sized buttons and shared left-aligned, wrapping action rows.
+- Group test-detail, source, rerun, batch, history, comparison, log and paging controls; use consistent icons and outlined action buttons while preserving flat tabs and full-width selection cards.
+- Keep full-file source navigation tied to the selected retained run, including when a newer run becomes latest; preserve the missing-source fallback.
+- Pin the development-only Vite dependency to patched 8.3.7 in both test environments, addressing GHSA-p4f5-76q4-ffq7 without changing runner/SDK majors or runtime dependencies.
+- Refresh affected documentation and gallery screenshots using generated fixtures in an isolated Paseo 0.21.5 profile.
+- Retain the existing Paseo 0.20.x/0.21.x and runner support ranges. Verify all 57 action call sites, 39 component/viewport/theme combinations, and actual Paseo source, diagnostics, log and comparison views.
+
 ## 1.2.0
 
 - Track selected multi-command batches with explicit suite positions, completed/queued work and distinct retries, cancellation and retention gaps.

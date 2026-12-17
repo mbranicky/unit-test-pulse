@@ -164,6 +164,29 @@ export const logs = defineRpc({
     next: z.number().nullable(),
   }),
 });
+export const sourcePreviewSchema = z.object({
+  file: z.string(),
+  text: z.string().max(1024 * 1024),
+  spans: z
+    .array(
+      z.tuple([
+        z.number().int().nonnegative(),
+        z.number().int().positive(),
+        z.enum([
+          "keyword",
+          "type",
+          "call",
+          "test",
+          "string",
+          "number",
+          "comment",
+        ]),
+      ]),
+    )
+    .max(2500)
+    .optional(),
+});
+export type SourcePreviewData = z.infer<typeof sourcePreviewSchema>;
 export const diagnostics = defineRpc({
   name: "diagnostics.read",
   input: identity.extend({
@@ -172,10 +195,8 @@ export const diagnostics = defineRpc({
   }),
   output: z.object({
     text: z.string(),
-    source: z
-      .object({
-        file: z.string(),
-        text: z.string().max(1024 * 1024),
+    source: sourcePreviewSchema
+      .extend({
         startLine: z.number().int().positive(),
         endLine: z.number().int().positive(),
       })
@@ -187,7 +208,7 @@ export const diagnostics = defineRpc({
 export const specSource = defineRpc({
   name: "source.read",
   input: identity.extend({ file: z.string().min(1).max(4096) }),
-  output: z.object({ file: z.string(), text: z.string().max(1024 * 1024) }),
+  output: sourcePreviewSchema,
 });
 const skillState = z.enum(["missing", "current", "outdated", "foreign"]);
 const skillResult = z.object({

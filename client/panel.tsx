@@ -1,3 +1,4 @@
+import type { SourcePreviewData } from "../shared/rpc";
 import { ReportControls } from "./report-controls";
 import { TestHistory } from "./test-history";
 import { ActivitySummary } from "./activity-summary";
@@ -47,10 +48,8 @@ type Detail = {
   selection?: { testId?: string; fileId?: string };
   title: string;
   text?: string;
-  source?: { file: string; text: string };
-  testSource?: {
-    file: string;
-    text: string;
+  source?: SourcePreviewData;
+  testSource?: SourcePreviewData & {
     startLine: number;
     endLine: number;
   };

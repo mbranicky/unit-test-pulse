@@ -8,10 +8,10 @@ Opening either toolbar dialog pins its source run while preserving the current f
 
 Verified with functional tooltip hover/focus, keyboard activation, comparison paging/links, all run-detail tabs, diagnostic copy errors and retained run/page tests. Real separate Paseo desktop checks cover wide/compact dark layouts, output-search focus and a synthetic JSON export. No version bump or publication.
 
-![Compact toolbar](DEV-76-toolbar.png)
+![Compact toolbar](../../assets/failure.png)
 
 ![Run details](../../assets/run-report.png)
 
-![Comparison dialog](DEV-77-comparison.png)
+![Comparison dialog](../../assets/comparison.png)
 
 ![Narrow panel](DEV-76-toolbar-compact.png)

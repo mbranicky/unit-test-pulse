@@ -4,4 +4,4 @@ Category badges show full scoped test counts before pagination or category filte
 
 Verified with 425-test component fixtures, live updates and a real private Paseo 0.21.5 desktop, including category activation and typing without focus loss. All unit and real-runner integration checks pass.
 
-![Result counts in the private Paseo desktop](DEV-77-badges.png)
+![Result counts in the private Paseo desktop](DEV-62-category-counts.png)

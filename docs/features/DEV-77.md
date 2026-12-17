@@ -10,10 +10,10 @@ Design audit: duplicate blocked actions, raw identifiers dominating comparison, 
 
 Validation: 71 unit tests, 209 integration tests and package checks. Component tests cover legacy/available rerun states, distinct category requests, zero/All badges, comparison metadata, paging and source-run links. Separate Paseo desktop checks cover the actual earlier-run picker, earlier diagnostics, current logs, historical rerun notice and wide/compact layouts. Delivered with the 1.2.0 feature release. Report controls also use outlined icon buttons and left-aligned diagnostics, verified with hover/focus feedback, keyboard log toggling and compact wrapping.
 
-![Comparison](DEV-77-comparison.png)
+![Comparison](../../assets/comparison.png)
 
-![Compact comparison](DEV-77-comparison-compact.png)
+![Compact comparison](../../assets/comparison.png)
 
 ![Historical rerun explanation](DEV-77-rerun-unavailable.png)
 
-![Category badges](DEV-77-badges.png)
+![Category badges](DEV-62-category-counts.png)
