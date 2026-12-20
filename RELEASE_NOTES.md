@@ -3,7 +3,7 @@
 ## 1.2.2
 
 - Support Paseo app and daemon 0.21.x/0.22.x (`>=0.21.0 <0.23.0`); retire 0.20.x under the two-release-line policy.
-- Advance the minimum development SDK to 0.21.0 and verify exact SDKs 0.21.0, 0.21.5, 0.22.0 and 0.22.1 in both Node CI jobs.
+- Advance the minimum development SDK to 0.21.0 and verify exact SDKs 0.21.0, 0.21.6, 0.22.0 and 0.22.1 in both Node CI jobs.
 - Verify activation, highlighted source views, search focus, live results, reports, output, settings and reload in a separate Paseo 0.22.1 instance. No plugin API migration or interface changes are required; existing screenshot capture versions remain documented.
 
 ## 1.2.1
