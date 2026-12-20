@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { root, exec, npmCommand } from "./package.mjs";
-const version = process.argv[2] ?? "0.20.0";
-if (!["0.20.0", "0.20.3", "0.21.0", "0.21.2"].includes(version)) {
+const version = process.argv[2] ?? "0.21.0";
+if (!["0.21.0", "0.21.5", "0.22.0", "0.22.1"].includes(version)) {
   throw Error(`Unsupported SDK verification target: ${version}`);
 }
 await mkdir(join(root, "work"), { recursive: true });
@@ -36,7 +36,7 @@ try {
     paths[`@getpaseo/${name}`] = [join(pkg, "dist/index.d.ts")];
     paths[`@getpaseo/${name}/*`] = [join(pkg, "dist/*")];
   }
-  // Paseo supplies zod at runtime; Paseo 0.20.1+ pins it, and a second copy exhausts tsc memory.
+  // Share Paseo’s runtime zod types to avoid duplicate complex type instantiations.
   paths.zod = [join(scratch, "node_modules/zod/index.d.ts")];
   paths["zod/*"] = [join(scratch, "node_modules/zod/*")];
   const config = join(scratch, "tsconfig.json");
